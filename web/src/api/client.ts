@@ -14,6 +14,7 @@ interface StaticEndpointsBundle {
 }
 
 let staticMode: boolean | null = null;
+let staticModePromise: Promise<boolean> | null = null;
 const staticCache = new Map<string, Promise<unknown>>();
 
 function fetchStaticJson<T>(filename: string): Promise<T> {
@@ -31,18 +32,23 @@ function fetchStaticJson<T>(filename: string): Promise<T> {
 
 async function detectStaticMode(): Promise<boolean> {
   if (staticMode !== null) return staticMode;
-  try {
-    const res = await fetch('/api/v1/health', { cache: 'no-store' });
-    const ct = res.headers.get('content-type') || '';
-    if (res.ok && ct.includes('application/json')) {
-      staticMode = false;
-      return false;
-    }
-  } catch {
-    // No backend API server present — use static GitHub Pages snapshot bundle
+  if (!staticModePromise) {
+    staticModePromise = (async () => {
+      try {
+        const res = await fetch('/api/v1/health', { cache: 'no-store' });
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json')) {
+          staticMode = false;
+          return false;
+        }
+      } catch {
+        // No backend API server present — use static GitHub Pages snapshot bundle
+      }
+      staticMode = true;
+      return true;
+    })();
   }
-  staticMode = true;
-  return true;
+  return staticModePromise;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

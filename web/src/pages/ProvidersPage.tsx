@@ -3,6 +3,7 @@ import { ExternalLink, Search, X } from 'lucide-react';
 import { api } from '../api/client';
 import type { ModelRecord, ProviderEndpointRecord, ProviderRecord } from '../types';
 import { fmtContext, fmtPercent, fmtPrice, fmtScore, fmtSpeed } from '../utils/format';
+import { BrandLogo } from '../components/BrandLogo';
 import { LabBadge } from '../components/LabBadge';
 
 interface ProvidersPageProps {
@@ -372,7 +373,8 @@ export function ProvidersPage({
                     return (
                       <tr key={ep.id}>
                         <td>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                            <BrandLogo id={ep.provider_id} size={22} variant="provider" />
                             <span style={{ fontWeight: 600 }}>{ep.provider_name}</span>
                             {ep.is_official && <span className="badge badge-blue">Official</span>}
                             {ep.quantization && (
@@ -518,9 +520,14 @@ export function ProvidersPage({
                       onClick={() => setInspectProviderId(p.id)}
                     >
                       <td>
-                        <div style={{ fontWeight: 600 }}>{p.name}</div>
-                        <div className="mono" style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-                          {p.id}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <BrandLogo id={p.id} size={24} variant="provider" />
+                          <div>
+                            <div style={{ fontWeight: 600 }}>{p.name}</div>
+                            <div className="mono" style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                              {p.id}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td>
@@ -571,14 +578,17 @@ export function ProvidersPage({
             >
               <aside className="drawer-panel" onClick={(e) => e.stopPropagation()}>
                 <div className="drawer-header">
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <h2 style={{ fontSize: '1.35rem' }}>{inspectedProvider.name}</h2>
-                      <span className="badge badge-neutral">{inspectedProvider.tier}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <BrandLogo id={inspectedProvider.id} size={34} variant="provider" />
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <h2 style={{ fontSize: '1.35rem' }}>{inspectedProvider.name}</h2>
+                        <span className="badge badge-neutral">{inspectedProvider.tier}</span>
+                      </div>
+                      <span className="panel-subtitle">
+                        {inspectedProvider.model_count} hosted models · {inspectedProvider.frontier_count} frontier (Index ≥ 40)
+                      </span>
                     </div>
-                    <span className="panel-subtitle">
-                      {inspectedProvider.model_count} hosted models · {inspectedProvider.frontier_count} frontier (Index ≥ 40)
-                    </span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     {inspectedProvider.doc_url && (

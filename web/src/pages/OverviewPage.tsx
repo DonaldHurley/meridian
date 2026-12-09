@@ -8,6 +8,9 @@ import {
   fmtSpeed,
   fmtTaskCost,
 } from '../utils/format';
+import { getLabMeta } from '../utils/labs';
+import { AnimatedNumber } from '../components/AnimatedNumber';
+import { BrandLogo } from '../components/BrandLogo';
 import { HorizontalBarChart, type BarItem } from '../components/charts/HorizontalBarChart';
 import {
   ParetoScatterChart,
@@ -264,10 +267,26 @@ export function OverviewPage({
     return map;
   }, [models]);
 
+  const leaderIntelligence = benchmarked[0] || null;
+  const leaderFastest = topSpeed[0]?.model || null;
+  const leaderValue = useMemo(
+    () =>
+      benchmarked
+        .filter((m) => (m.intelligence_index ?? 0) >= 50 && m.task_cost_usd != null && m.task_cost_usd > 0)
+        .sort((a, b) => (a.task_cost_usd ?? Infinity) - (b.task_cost_usd ?? Infinity))[0] ||
+      lowestTaskCost[0]?.model ||
+      null,
+    [benchmarked, lowestTaskCost]
+  );
+  const leaderOpen = useMemo(
+    () => benchmarked.find((m) => m.open_weights) || null,
+    [benchmarked]
+  );
+
   return (
     <>
       {/* Editorial Masthead */}
-      <section className="masthead">
+      <section className="masthead animate-rise">
         <div className="masthead-copy">
           <h1>Independent analysis of AI models &amp; API providers</h1>
           <p className="masthead-subtitle">
@@ -276,17 +295,28 @@ export function OverviewPage({
           </p>
           <div className="masthead-meta">
             <span className="meta-stat">
-              <strong>{health?.counts.total_models.toLocaleString() ?? models.length}</strong> models
-              indexed
+              <strong>
+                <AnimatedNumber value={health?.counts.total_models ?? models.length} />
+              </strong>{' '}
+              models indexed
             </span>
             <span className="meta-stat">
-              <strong>{health?.counts.benchmarked_models ?? benchmarked.length}</strong> AA-benchmarked
+              <strong>
+                <AnimatedNumber value={health?.counts.benchmarked_models ?? benchmarked.length} />
+              </strong>{' '}
+              AA-benchmarked
             </span>
             <span className="meta-stat">
-              <strong>{health?.counts.total_providers.toLocaleString() ?? '—'}</strong> API providers
+              <strong>
+                <AnimatedNumber value={health?.counts.total_providers ?? 355} />
+              </strong>{' '}
+              API providers
             </span>
             <span className="meta-stat">
-              <strong>{health?.counts.total_endpoints.toLocaleString() ?? '—'}</strong> live quotes
+              <strong>
+                <AnimatedNumber value={health?.counts.total_endpoints ?? 9047} />
+              </strong>{' '}
+              live quotes
             </span>
             {health?.last_sync?.completed_at && (
               <span className="meta-stat">
@@ -324,10 +354,74 @@ export function OverviewPage({
         </div>
       </section>
 
+      {/* Category Leaders Spotlight Strip with Brand Logos */}
+      <section className="leaders-grid animate-rise stagger-1" aria-label="Category leaders">
+        {(
+          [
+            {
+              tag: '#1 Intelligence',
+              badge: 'Frontier',
+              model: leaderIntelligence,
+              metric: leaderIntelligence ? `${fmtScore(leaderIntelligence.intelligence_index)} / 100` : '—',
+              sub: leaderIntelligence ? `${fmtSpeed(leaderIntelligence.speed_tps)} · ${fmtTaskCost(leaderIntelligence.task_cost_usd)}/task` : '',
+            },
+            {
+              tag: 'Fastest Frontier',
+              badge: 'Throughput',
+              model: leaderFastest,
+              metric: leaderFastest ? fmtSpeed(leaderFastest.speed_tps) : '—',
+              sub: leaderFastest ? `Index ${fmtScore(leaderFastest.intelligence_index)} · ${fmtTaskCost(leaderFastest.task_cost_usd)}/task` : '',
+            },
+            {
+              tag: 'Best Value Frontier',
+              badge: 'Index ≥ 50',
+              model: leaderValue,
+              metric: leaderValue ? fmtTaskCost(leaderValue.task_cost_usd) : '—',
+              sub: leaderValue ? `Index ${fmtScore(leaderValue.intelligence_index)} · ${fmtSpeed(leaderValue.speed_tps)}` : '',
+            },
+            {
+              tag: '#1 Open Weights',
+              badge: 'Self-Hostable',
+              model: leaderOpen,
+              metric: leaderOpen ? `${fmtScore(leaderOpen.intelligence_index)} / 100` : '—',
+              sub: leaderOpen ? `${leaderOpen.host_count} hosts · ${fmtTaskCost(leaderOpen.task_cost_usd)}/task` : '',
+            },
+          ] as const
+        ).map((card) => {
+          if (!card.model) return null;
+          const m = card.model;
+          const meta = getLabMeta(m.lab);
+          return (
+            <button
+              key={card.tag}
+              className="leader-card"
+              style={{ ['--leader-accent' as string]: meta.color }}
+              onClick={() => onSelectModel(m)}
+            >
+              <div className="leader-eyebrow">
+                <span>{card.tag}</span>
+                <span className="badge badge-neutral">{card.badge}</span>
+              </div>
+              <div className="leader-main">
+                <BrandLogo id={m.lab} size={34} />
+                <div style={{ minWidth: 0 }}>
+                  <div className="leader-name">{m.name}</div>
+                  <div className="leader-lab">{meta.name}</div>
+                </div>
+              </div>
+              <div className="leader-foot">
+                <span className="leader-metric">{card.metric}</span>
+                <span className="leader-sub">{card.sub}</span>
+              </div>
+            </button>
+          );
+        })}
+      </section>
+
       {/* 3 Flagship Snapshot Strips */}
-      <section className="grid-3" aria-label="Headline model rankings">
+      <section className="grid-3 animate-rise stagger-2" aria-label="Headline model rankings">
         <div className="panel">
-          <div className="panel-header">
+          <div className="panel-header panel-header-nowrap">
             <div className="panel-title-group">
               <h3>Intelligence</h3>
               <span className="panel-subtitle">AA Intelligence Index v5 · Higher is better</span>
@@ -341,13 +435,14 @@ export function OverviewPage({
               items={topIntelligence}
               maxValue={70}
               compact
+              animKey="mini-intel"
               onSelectModel={onSelectModel}
             />
           </div>
         </div>
 
         <div className="panel">
-          <div className="panel-header">
+          <div className="panel-header panel-header-nowrap">
             <div className="panel-title-group">
               <h3>Output Speed</h3>
               <span className="panel-subtitle">Tokens/sec (Index ≥ 30) · Higher is better</span>
@@ -363,12 +458,17 @@ export function OverviewPage({
             </button>
           </div>
           <div className="panel-body">
-            <HorizontalBarChart items={topSpeed} compact onSelectModel={onSelectModel} />
+            <HorizontalBarChart
+              items={topSpeed}
+              compact
+              animKey="mini-speed"
+              onSelectModel={onSelectModel}
+            />
           </div>
         </div>
 
         <div className="panel">
-          <div className="panel-header">
+          <div className="panel-header panel-header-nowrap">
             <div className="panel-title-group">
               <h3>Cost per Task</h3>
               <span className="panel-subtitle">Frontier models (Index ≥ 35) · Lower is better</span>
@@ -384,13 +484,18 @@ export function OverviewPage({
             </button>
           </div>
           <div className="panel-body">
-            <HorizontalBarChart items={lowestTaskCost} compact onSelectModel={onSelectModel} />
+            <HorizontalBarChart
+              items={lowestTaskCost}
+              compact
+              animKey="mini-cost"
+              onSelectModel={onSelectModel}
+            />
           </div>
         </div>
       </section>
 
       {/* Interactive Pareto Efficiency Frontier Scatter Plot */}
-      <section className="panel" aria-label="Pareto efficiency scatter chart">
+      <section className="panel animate-rise stagger-3" aria-label="Pareto efficiency scatter chart">
         <div className="panel-header">
           <div className="panel-title-group">
             <h2>Pareto Efficiency Frontier</h2>
@@ -534,6 +639,8 @@ export function OverviewPage({
             <HorizontalBarChart
               items={explorerItems}
               colorBy={barColorBy}
+              showRank
+              animKey={`exp-${explorerTab}-${barColorBy}-${barLimit}`}
               onSelectModel={onSelectModel}
             />
           </div>

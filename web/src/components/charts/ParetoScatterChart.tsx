@@ -3,6 +3,7 @@ import type { ModelRecord } from '../../types';
 import { fmtLatency, fmtPrice, fmtScore, fmtSpeed, fmtTaskCost } from '../../utils/format';
 import { getLabMeta } from '../../utils/labs';
 import { computeParetoFrontier, type ScatterPoint } from '../../utils/pareto';
+import { BrandLogo } from '../BrandLogo';
 
 export type ScatterXMetric = 'task_cost' | 'price_blended' | 'speed_tps' | 'ttft_sec';
 export type ScatterYMetric =
@@ -60,18 +61,9 @@ const Y_CONFIG: Record<
   ScatterYMetric,
   { label: string; get: (m: ModelRecord) => number | null }
 > = {
-  intelligence_index: {
-    label: 'Intelligence Index',
-    get: (m) => m.intelligence_index,
-  },
-  coding_index: {
-    label: 'Coding Index',
-    get: (m) => m.coding_index,
-  },
-  agentic_index: {
-    label: 'Agentic Index',
-    get: (m) => m.agentic_index,
-  },
+  intelligence_index: { label: 'Intelligence Index', get: (m) => m.intelligence_index },
+  coding_index: { label: 'Coding Index', get: (m) => m.coding_index },
+  agentic_index: { label: 'Agentic Index', get: (m) => m.agentic_index },
   finance_and_accounting: {
     label: 'Finance & Accounting Index',
     get: (m) => m.capability_indices?.finance_and_accounting ?? null,
@@ -115,6 +107,7 @@ export function ParetoScatterChart({
     px: number;
     py: number;
   } | null>(null);
+  const [spotlightLab, setSpotlightLab] = useState<string | null>(null);
 
   const xCfg = X_CONFIG[xMetric];
   const yCfg = Y_CONFIG[yMetric];
@@ -166,7 +159,7 @@ export function ParetoScatterChart({
       }
       const topLabs = Array.from(labCounts.entries())
         .sort((a, b) => b[1] - a[1])
-        .slice(0, 12)
+        .slice(0, 10)
         .map(([lab]) => lab);
 
       return {
@@ -206,11 +199,14 @@ export function ParetoScatterChart({
     return getLabMeta(m.lab).color;
   };
 
-  // Collision-avoiding label placement prioritizing Pareto frontier + top intelligence models,
-  // avoiding BOTH other labels AND every plotted scatter dot
   const placedLabels = useMemo(() => {
     const dotCoords = points.map((p) => ({ id: p.id, x: toX(p.x), y: toY(p.y) }));
     const candidates = [...points].sort((a, b) => {
+      if (spotlightLab) {
+        const as = a.data.lab === spotlightLab ? 1 : 0;
+        const bs = b.data.lab === spotlightLab ? 1 : 0;
+        if (as !== bs) return bs - as;
+      }
       const af = frontierIds.has(a.id) ? 1 : 0;
       const bf = frontierIds.has(b.id) ? 1 : 0;
       if (af !== bf) return bf - af;
@@ -255,24 +251,19 @@ export function ParetoScatterChart({
         if (x1 < PAD.left + 4 || x2 > SVG_W - PAD.right - 4 || y1 < PAD.top + 2 || y2 > PAD.top + PLOT_H - 2) {
           continue;
         }
-
-        const overlapsBox = boxes.some(
-          (b) => !(x2 + 6 < b.x1 || x1 - 6 > b.x2 || y2 + 4 < b.y1 || y1 - 4 > b.y2)
-        );
-        if (overlapsBox) continue;
-
-        const overlapsDot = dotCoords.some(
-          (d) => d.x >= x1 - 8 && d.x <= x2 + 8 && d.y >= y1 - 8 && d.y <= y2 + 8
-        );
-        if (overlapsDot) continue;
-
+        if (boxes.some((b) => !(x2 + 6 < b.x1 || x1 - 6 > b.x2 || y2 + 4 < b.y1 || y1 - 4 > b.y2))) {
+          continue;
+        }
+        if (dotCoords.some((d) => d.x >= x1 - 8 && d.x <= x2 + 8 && d.y >= y1 - 8 && d.y <= y2 + 8)) {
+          continue;
+        }
         boxes.push({ x1, y1, x2, y2 });
         result.push({ pt, lx, ly, anchor: off.anchor });
         break;
       }
     }
     return result;
-  }, [points, frontierIds, xMin, xMax, yMin, yMax, logScale]);
+  }, [points, frontierIds, xMin, xMax, yMin, yMax, logScale, spotlightLab]);
 
   if (points.length === 0) {
     return (
@@ -286,7 +277,6 @@ export function ParetoScatterChart({
     .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${toX(pt.x).toFixed(1)} ${toY(pt.y).toFixed(1)}`)
     .join(' ');
 
-  // Most attractive quadrant box (top-left if lowerXIsBetter, top-right otherwise)
   const quadW = PLOT_W * 0.36;
   const quadH = PLOT_H * 0.34;
   const quadX = xCfg.lowerIsBetter ? PAD.left : PAD.left + PLOT_W - quadW;
@@ -300,14 +290,13 @@ export function ParetoScatterChart({
         role="img"
         aria-label={`${yCfg.label} vs ${xCfg.label} scatter plot with Pareto efficiency frontier`}
       >
-        {/* Most Attractive Quadrant shading */}
         <rect
           x={quadX}
           y={quadY}
           width={quadW}
           height={quadH}
           fill="var(--quadrant-fill)"
-          rx="4"
+          rx="6"
         />
         <text
           x={xCfg.lowerIsBetter ? quadX + 10 : quadX + quadW - 10}
@@ -316,60 +305,30 @@ export function ParetoScatterChart({
           fill="var(--emerald)"
           fontSize="11"
           fontWeight="600"
-          opacity="0.88"
+          opacity="0.9"
         >
           Most attractive quadrant ↗
         </text>
 
-        {/* Horizontal gridlines & Y ticks */}
         {yTicks.map((tick) => {
           const y = toY(tick);
           return (
             <g key={`y-${tick}`}>
-              <line
-                x1={PAD.left}
-                x2={SVG_W - PAD.right}
-                y1={y}
-                y2={y}
-                stroke="var(--grid-line)"
-                strokeWidth="1"
-              />
-              <text
-                x={PAD.left - 12}
-                y={y + 4}
-                textAnchor="end"
-                fill="var(--text-muted)"
-                fontSize="11"
-                fontFamily="var(--font-mono)"
-              >
+              <line x1={PAD.left} x2={SVG_W - PAD.right} y1={y} y2={y} stroke="var(--grid-line)" strokeWidth="1" />
+              <text x={PAD.left - 12} y={y + 4} textAnchor="end" fill="var(--text-muted)" fontSize="11" fontFamily="var(--font-mono)">
                 {tick}
               </text>
             </g>
           );
         })}
 
-        {/* Vertical gridlines & X ticks */}
         {xTicks.map((tick, i) => {
           const x = toX(tick);
           return (
             <g key={`x-${i}-${tick}`}>
-              <line
-                x1={x}
-                x2={x}
-                y1={PAD.top}
-                y2={PAD.top + PLOT_H}
-                stroke="var(--grid-line)"
-                strokeWidth="1"
-              />
+              <line x1={x} x2={x} y1={PAD.top} y2={PAD.top + PLOT_H} stroke="var(--grid-line)" strokeWidth="1" />
               {x >= PAD.left + 22 && (
-                <text
-                  x={x}
-                  y={PAD.top + PLOT_H + 20}
-                  textAnchor="middle"
-                  fill="var(--text-muted)"
-                  fontSize="11"
-                  fontFamily="var(--font-mono)"
-                >
+                <text x={x} y={PAD.top + PLOT_H + 20} textAnchor="middle" fill="var(--text-muted)" fontSize="11" fontFamily="var(--font-mono)">
                   {xCfg.fmt(tick)}
                 </text>
               )}
@@ -377,33 +336,10 @@ export function ParetoScatterChart({
           );
         })}
 
-        {/* Axes */}
-        <line
-          x1={PAD.left}
-          x2={SVG_W - PAD.right}
-          y1={PAD.top + PLOT_H}
-          y2={PAD.top + PLOT_H}
-          stroke="var(--axis-line)"
-          strokeWidth="1"
-        />
-        <line
-          x1={PAD.left}
-          x2={PAD.left}
-          y1={PAD.top}
-          y2={PAD.top + PLOT_H}
-          stroke="var(--axis-line)"
-          strokeWidth="1"
-        />
+        <line x1={PAD.left} x2={SVG_W - PAD.right} y1={PAD.top + PLOT_H} y2={PAD.top + PLOT_H} stroke="var(--axis-line)" strokeWidth="1" />
+        <line x1={PAD.left} x2={PAD.left} y1={PAD.top} y2={PAD.top + PLOT_H} stroke="var(--axis-line)" strokeWidth="1" />
 
-        {/* Axis titles */}
-        <text
-          x={PAD.left + PLOT_W / 2}
-          y={SVG_H - 8}
-          textAnchor="middle"
-          fill="var(--text-secondary)"
-          fontSize="12"
-          fontWeight="500"
-        >
+        <text x={PAD.left + PLOT_W / 2} y={SVG_H - 8} textAnchor="middle" fill="var(--text-secondary)" fontSize="12" fontWeight="500">
           {xCfg.label} {logScale ? '(Log Scale)' : '(Linear Scale)'}
         </text>
         <text
@@ -418,21 +354,23 @@ export function ParetoScatterChart({
           {yCfg.label}
         </text>
 
-        {/* Pareto Frontier Line */}
+        {/* Animated Pareto Frontier Trace */}
         {frontier.length >= 2 && (
           <path
+            key={`${xMetric}-${yMetric}-${logScale}-${frontier.length}`}
+            className="pareto-path-draw"
             d={frontierPath}
             fill="none"
             stroke="var(--pareto-stroke)"
-            strokeWidth="2"
-            strokeDasharray="5 4"
-            opacity="0.85"
+            strokeWidth="2.2"
+            opacity={spotlightLab ? 0.4 : 0.88}
           />
         )}
 
-        {/* Direct Labels with crisp surface halo */}
+        {/* Direct Labels with surface halo */}
         {placedLabels.map(({ pt, lx, ly, anchor }) => {
           const isFront = frontierIds.has(pt.id);
+          const dimmed = spotlightLab != null && pt.data.lab !== spotlightLab;
           return (
             <text
               key={`lbl-${pt.id}`}
@@ -445,8 +383,9 @@ export function ParetoScatterChart({
               strokeLinejoin="round"
               paintOrder="stroke"
               fontSize="10.5"
-              fontWeight={isFront ? '600' : '450'}
-              style={{ pointerEvents: 'none' }}
+              fontWeight={isFront || pt.data.lab === spotlightLab ? '600' : '450'}
+              opacity={dimmed ? 0.2 : 1}
+              style={{ pointerEvents: 'none', transition: 'opacity 160ms ease' }}
             >
               {pt.label}
             </text>
@@ -459,60 +398,69 @@ export function ParetoScatterChart({
           const cy = toY(pt.y);
           const isFront = frontierIds.has(pt.id);
           const isHovered = hovered?.pt.id === pt.id;
+          const isSpotlight = spotlightLab === pt.data.lab;
+          const isDimmed =
+            (spotlightLab != null && !isSpotlight) || (hovered != null && !isHovered);
           const color = pointColor(pt.data);
 
           return (
             <g
               key={pt.id}
-              style={{ cursor: 'pointer' }}
+              className="scatter-node"
+              style={{ cursor: 'pointer', opacity: isDimmed ? 0.24 : 1 }}
               onMouseEnter={() => setHovered({ pt, px: (cx / SVG_W) * 100, py: (cy / SVG_H) * 100 })}
               onMouseLeave={() => setHovered(null)}
               onClick={() => onSelectModel(pt.data)}
             >
-              {isFront && (
+              {(isFront || isSpotlight) && (
                 <circle
                   cx={cx}
                   cy={cy}
-                  r={isHovered ? 11 : 8.5}
+                  r={isHovered ? 12 : 9}
                   fill="none"
-                  stroke="var(--pareto-stroke)"
-                  strokeWidth="1.5"
-                  opacity="0.65"
+                  stroke={isSpotlight ? color : 'var(--pareto-stroke)'}
+                  strokeWidth="1.6"
+                  opacity="0.72"
                 />
               )}
               <circle
+                className="scatter-dot-circle"
                 cx={cx}
                 cy={cy}
-                r={isHovered ? 7.5 : isFront ? 5.8 : 4.8}
+                r={isHovered ? 7.8 : isFront || isSpotlight ? 6 : 4.8}
                 fill={color}
                 stroke="var(--bg-surface)"
-                strokeWidth="1.5"
-                opacity={hovered && !isHovered ? 0.55 : 0.94}
+                strokeWidth="1.6"
               />
             </g>
           );
         })}
       </svg>
 
-      {/* Rich Floating Hover Tooltip */}
+      {/* Rich Floating Hover Tooltip with Brand Logo */}
       {hovered && (
         <div
           className="scatter-tooltip"
           style={{
             left: hovered.px > 64 ? undefined : `calc(${hovered.px}% + 14px)`,
             right: hovered.px > 64 ? `calc(${100 - hovered.px}% + 14px)` : undefined,
-            top: `clamp(8px, calc(${hovered.py}% - 24px), calc(100% - 175px))`,
+            top: `clamp(8px, calc(${hovered.py}% - 24px), calc(100% - 185px))`,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <div className="scatter-tooltip-title">{hovered.pt.data.name}</div>
-            {frontierIds.has(hovered.pt.id) && (
-              <span className="badge badge-emerald">Pareto</span>
-            )}
-          </div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-            {getLabMeta(hovered.pt.data.lab).name} ·{' '}
-            {hovered.pt.data.open_weights ? 'Open Weights' : 'Proprietary'}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+            <BrandLogo id={hovered.pt.data.lab} size={26} />
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <div className="scatter-tooltip-title" style={{ marginBottom: 0 }}>
+                  {hovered.pt.data.name}
+                </div>
+                {frontierIds.has(hovered.pt.id) && <span className="badge badge-emerald">Pareto</span>}
+              </div>
+              <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                {getLabMeta(hovered.pt.data.lab).name} ·{' '}
+                {hovered.pt.data.open_weights ? 'Open Weights' : 'Proprietary'}
+              </div>
+            </div>
           </div>
           <div className="scatter-tooltip-grid">
             <span className="scatter-tooltip-label">Intelligence Index</span>
@@ -526,15 +474,15 @@ export function ParetoScatterChart({
             <span className="scatter-tooltip-label">Time to First Token</span>
             <span className="scatter-tooltip-val">{fmtLatency(hovered.pt.data.ttft_sec)}</span>
           </div>
-          <div style={{ marginTop: 7, fontSize: '0.71rem', color: 'var(--accent)', fontWeight: 500 }}>
-            Click point to open full benchmark &amp; provider breakdown →
+          <div style={{ marginTop: 7, fontSize: '0.71rem', color: 'var(--accent)', fontWeight: 550 }}>
+            Click to inspect full benchmarks &amp; providers →
           </div>
         </div>
       )}
 
-      {/* Legend */}
+      {/* Interactive Brand Legend (Click or Hover a Lab to Spotlight) */}
       <div className="scatter-legend">
-        <span className="legend-item">
+        <span className="legend-item" style={{ paddingRight: 4 }}>
           <span
             style={{
               width: 18,
@@ -543,7 +491,7 @@ export function ParetoScatterChart({
               display: 'inline-block',
             }}
           />
-          Pareto frontier ({frontier.length} models)
+          Pareto frontier ({frontier.length})
         </span>
         {colorBy === 'license' ? (
           <>
@@ -559,11 +507,18 @@ export function ParetoScatterChart({
         ) : (
           activeLabs.map((lab) => {
             const meta = getLabMeta(lab);
+            const isActive = spotlightLab === lab;
+            const isDim = spotlightLab != null && !isActive;
             return (
-              <span key={lab} className="legend-item">
-                <span className="legend-swatch" style={{ background: meta.color }} />
-                {meta.name}
-              </span>
+              <button
+                key={lab}
+                className={`legend-chip-btn${isActive ? ' active' : ''}${isDim ? ' dimmed' : ''}`}
+                onClick={() => setSpotlightLab((cur) => (cur === lab ? null : lab))}
+                title={`Click to spotlight ${meta.name} models`}
+              >
+                <BrandLogo id={lab} size={15} />
+                <span>{meta.name}</span>
+              </button>
             );
           })
         )}

@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { ModelRecord } from '../../types';
+import { BrandLogo } from '../BrandLogo';
 
 interface RadarCompareChartProps {
   models: ModelRecord[];
@@ -23,13 +25,19 @@ function normalizeModelDimensions(m: ModelRecord): Record<(typeof AXES)[number][
   const opsVals = [ci.finance_and_accounting, ci.strategy_and_ops].filter(
     (v): v is number => v != null && Number.isFinite(v)
   );
-  const opsRaw = opsVals.length > 0 ? opsVals.reduce((a, b) => a + b, 0) / opsVals.length : (m.agentic_index ?? 0);
+  const opsRaw =
+    opsVals.length > 0 ? opsVals.reduce((a, b) => a + b, 0) / opsVals.length : (m.agentic_index ?? 0);
   const ops = Math.min(100, (opsRaw / 75) * 100);
-  const speed = m.speed_tps ? Math.min(100, (Math.log10(Math.max(1, m.speed_tps)) / Math.log10(400)) * 100) : 15;
+  const speed = m.speed_tps
+    ? Math.min(100, (Math.log10(Math.max(1, m.speed_tps)) / Math.log10(400)) * 100)
+    : 15;
   const effPrice = m.price_blended_min ?? m.price_blended;
   const value =
     effPrice != null && effPrice > 0
-      ? Math.max(8, Math.min(100, (1 - Math.log10(Math.max(0.05, effPrice) / 0.05) / Math.log10(400)) * 100))
+      ? Math.max(
+          8,
+          Math.min(100, (1 - Math.log10(Math.max(0.05, effPrice) / 0.05) / Math.log10(400)) * 100)
+        )
       : 50;
   const context = m.context_window
     ? Math.min(100, (Math.log10(Math.max(4000, m.context_window) / 4000) / Math.log10(2500)) * 100)
@@ -39,6 +47,7 @@ function normalizeModelDimensions(m: ModelRecord): Record<(typeof AXES)[number][
 }
 
 export function RadarCompareChart({ models }: RadarCompareChartProps) {
+  const [focusId, setFocusId] = useState<string | null>(null);
   const size = 340;
   const cx = size / 2;
   const cy = size / 2;
@@ -54,7 +63,7 @@ export function RadarCompareChart({ models }: RadarCompareChartProps) {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
       <svg
         width="100%"
         viewBox={`0 0 ${size} ${size}`}
@@ -62,7 +71,6 @@ export function RadarCompareChart({ models }: RadarCompareChartProps) {
         role="img"
         aria-label="Multi-axis model capability radar chart"
       >
-        {/* Concentric polygons */}
         {rings.map((ring) => {
           const pts = AXES.map((_, i) => {
             const p = pointAt(i, ring);
@@ -79,7 +87,6 @@ export function RadarCompareChart({ models }: RadarCompareChartProps) {
           );
         })}
 
-        {/* Axis spokes & labels */}
         {AXES.map((axis, i) => {
           const end = pointAt(i, 100);
           const lbl = pointAt(i, 122);
@@ -107,23 +114,31 @@ export function RadarCompareChart({ models }: RadarCompareChartProps) {
           );
         })}
 
-        {/* Model polygons */}
         {models.map((m, mIdx) => {
           const dims = normalizeModelDimensions(m);
           const color = SERIES_COLORS[mIdx % SERIES_COLORS.length];
+          const isDimmed = focusId != null && focusId !== m.id;
+          const isFocused = focusId === m.id;
           const polyPts = AXES.map((axis, i) => {
             const p = pointAt(i, dims[axis.key]);
             return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
           }).join(' ');
 
           return (
-            <g key={m.id}>
+            <g
+              key={m.id}
+              className="radar-series"
+              style={{
+                opacity: isDimmed ? 0.16 : 1,
+                animationDelay: `${mIdx * 80}ms`,
+              }}
+            >
               <polygon
                 points={polyPts}
                 fill={color}
-                fillOpacity="0.13"
+                fillOpacity={isFocused ? 0.22 : 0.12}
                 stroke={color}
-                strokeWidth="2.2"
+                strokeWidth={isFocused ? 2.8 : 2.1}
               />
               {AXES.map((axis, i) => {
                 const p = pointAt(i, dims[axis.key]);
@@ -132,7 +147,7 @@ export function RadarCompareChart({ models }: RadarCompareChartProps) {
                     key={axis.key}
                     cx={p.x}
                     cy={p.y}
-                    r="3.4"
+                    r={isFocused ? 4.2 : 3.4}
                     fill={color}
                     stroke="var(--bg-surface)"
                     strokeWidth="1.2"
@@ -146,13 +161,20 @@ export function RadarCompareChart({ models }: RadarCompareChartProps) {
 
       <div className="pill-row" style={{ justifyContent: 'center' }}>
         {models.map((m, i) => (
-          <span key={m.id} className="legend-item" style={{ fontSize: '0.8rem', fontWeight: 550 }}>
+          <button
+            key={m.id}
+            className={`legend-chip-btn${focusId === m.id ? ' active' : ''}${focusId && focusId !== m.id ? ' dimmed' : ''}`}
+            onMouseEnter={() => setFocusId(m.id)}
+            onMouseLeave={() => setFocusId(null)}
+            onClick={() => setFocusId((cur) => (cur === m.id ? null : m.id))}
+          >
             <span
               className="legend-swatch"
               style={{ backgroundColor: SERIES_COLORS[i % SERIES_COLORS.length] }}
             />
-            {m.name}
-          </span>
+            <BrandLogo id={m.lab} size={15} />
+            <span>{m.name}</span>
+          </button>
         ))}
       </div>
     </div>

@@ -15,7 +15,7 @@ import {
   fmtTaskCost,
 } from '../utils/format';
 import { getLabMeta } from '../utils/labs';
-import { LabBadge } from './LabBadge';
+import { BrandLogo } from './BrandLogo';
 import { TrendChart } from './charts/TrendChart';
 
 interface ModelDrawerProps {
@@ -106,23 +106,28 @@ export function ModelDrawer({
     >
       <aside className="drawer-panel" onClick={(e) => e.stopPropagation()}>
         <div className="drawer-header">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <LabBadge lab={detail.lab} />
-              <span className={`badge ${detail.open_weights ? 'badge-emerald' : 'badge-neutral'}`}>
-                {detail.open_weights ? 'Open Weights' : 'Proprietary'}
-              </span>
-              {detail.reasoning && <span className="badge badge-blue">Reasoning</span>}
-              {detail.release_date && (
-                <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                  Released {fmtShortDate(detail.release_date)}
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, minWidth: 0 }}>
+            <BrandLogo id={detail.lab} size={38} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                  {labMeta.name}
                 </span>
-              )}
+                <span className={`badge ${detail.open_weights ? 'badge-emerald' : 'badge-neutral'}`}>
+                  {detail.open_weights ? 'Open Weights' : 'Proprietary'}
+                </span>
+                {detail.reasoning && <span className="badge badge-blue">Reasoning</span>}
+                {detail.release_date && (
+                  <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                    Released {fmtShortDate(detail.release_date)}
+                  </span>
+                )}
+              </div>
+              <h2 style={{ fontSize: '1.42rem' }}>{detail.name}</h2>
+              <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                {detail.id}
+              </span>
             </div>
-            <h2 style={{ fontSize: '1.4rem' }}>{detail.name}</h2>
-            <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-              {detail.id}
-            </span>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
@@ -249,7 +254,7 @@ export function ModelDrawer({
                       <span style={{ fontSize: '0.83rem', color: 'var(--text-secondary)' }}>{label}</span>
                       <div className="hbar-track" style={{ height: 14 }}>
                         <div
-                          className="hbar-fill"
+                          className="hbar-fill hbar-fill-anim"
                           style={{
                             width: `${Math.min(100, (val / 75) * 100)}%`,
                             backgroundColor: labMeta.color,
@@ -330,7 +335,8 @@ export function ModelDrawer({
                     {endpoints.slice(0, 25).map((ep) => (
                       <tr key={ep.id}>
                         <td>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <BrandLogo id={ep.provider_id} size={20} variant="provider" />
                             <span style={{ fontWeight: 550 }}>{ep.provider_name}</span>
                             {ep.is_official && <span className="badge badge-blue">Official</span>}
                             {!ep.is_official && <span className="badge badge-neutral">{ep.provider_tier}</span>}

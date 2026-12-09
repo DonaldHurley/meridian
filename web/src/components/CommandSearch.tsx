@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import type { ModelRecord, ProviderRecord } from '../types';
 import { fmtPrice, fmtScore, fmtSpeed } from '../utils/format';
+import { BrandLogo } from './BrandLogo';
 import { LabBadge } from './LabBadge';
 
 interface CommandSearchProps {
@@ -138,7 +139,8 @@ export function CommandSearch({
                     onClose();
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                    <BrandLogo id={p.id} size={20} variant="provider" />
                     <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>{p.name}</span>
                     <span className="badge badge-neutral">{p.tier}</span>
                   </div>

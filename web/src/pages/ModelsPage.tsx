@@ -14,6 +14,7 @@ import {
   fmtTaskCost,
 } from '../utils/format';
 import { getLabMeta } from '../utils/labs';
+import { BrandLogo } from '../components/BrandLogo';
 import { LabBadge } from '../components/LabBadge';
 
 interface ModelsPageProps {
@@ -279,6 +280,40 @@ export function ModelsPage({
               </button>
             </div>
           </div>
+        </div>
+
+        {/* Quick Brand Logo Filter Strip */}
+        <div className="lab-chip-strip" role="group" aria-label="Quick filter by AI lab">
+          <button
+            className={`lab-filter-chip${labFilter === 'all' ? ' active' : ''}`}
+            style={{ paddingLeft: 10 }}
+            onClick={() => setLabFilter('all')}
+          >
+            All Labs
+          </button>
+          {[
+            'anthropic',
+            'openai',
+            'google',
+            'meta',
+            'deepseek',
+            'alibaba',
+            'zhipuai',
+            'moonshotai',
+            'minimax',
+            'xai',
+            'mistral',
+            'stepfun',
+          ].map((labId) => (
+            <button
+              key={labId}
+              className={`lab-filter-chip${labFilter === labId ? ' active' : ''}`}
+              onClick={() => setLabFilter((cur) => (cur === labId ? 'all' : labId))}
+            >
+              <BrandLogo id={labId} size={17} />
+              <span>{getLabMeta(labId).name}</span>
+            </button>
+          ))}
         </div>
 
         {/* Multi-Filter Controls */}

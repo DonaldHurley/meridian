@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { ModelRecord } from '../../types';
 import { getLabMeta } from '../../utils/labs';
 import { LabBadge } from '../LabBadge';
@@ -13,6 +14,8 @@ interface HorizontalBarChartProps {
   maxValue?: number;
   colorBy?: 'lab' | 'license' | 'accent';
   compact?: boolean;
+  showRank?: boolean;
+  animKey?: string;
   onSelectModel: (model: ModelRecord) => void;
 }
 
@@ -21,6 +24,8 @@ export function HorizontalBarChart({
   maxValue,
   colorBy = 'lab',
   compact = false,
+  showRank = false,
+  animKey = 'default',
   onSelectModel,
 }: HorizontalBarChartProps) {
   if (items.length === 0) {
@@ -30,9 +35,9 @@ export function HorizontalBarChart({
   const ceiling = maxValue ?? Math.max(...items.map((i) => i.value), 1);
 
   return (
-    <div className="hbar-list">
-      {items.map((item) => {
-        const pct = Math.max(2, Math.min(100, (item.value / ceiling) * 100));
+    <div className="hbar-list" key={animKey}>
+      {items.map((item, idx) => {
+        const pct = Math.max(3, Math.min(100, (item.value / ceiling) * 100));
         const fill =
           colorBy === 'license'
             ? item.model.open_weights
@@ -42,6 +47,12 @@ export function HorizontalBarChart({
               ? 'var(--accent)'
               : getLabMeta(item.model.lab).color;
 
+        const barStyle: CSSProperties & { '--bar-delay': string } = {
+          width: `${pct}%`,
+          backgroundColor: fill,
+          '--bar-delay': `${Math.min(idx * 24, 340)}ms`,
+        };
+
         return (
           <button
             key={item.model.id}
@@ -50,14 +61,16 @@ export function HorizontalBarChart({
             title={`${item.model.name} (${getLabMeta(item.model.lab).name}) — ${item.formatted}`}
           >
             <span className="hbar-label">
+              {showRank && (
+                <span className={`hbar-rank-num${idx < 3 ? ' top-rank' : ''}`}>
+                  {idx + 1}
+                </span>
+              )}
               <LabBadge lab={item.model.lab} showName={false} small />
               <span className="hbar-model-name">{item.model.name}</span>
             </span>
             <span className="hbar-track">
-              <span
-                className="hbar-fill"
-                style={{ width: `${pct}%`, backgroundColor: fill }}
-              />
+              <span className="hbar-fill hbar-fill-anim" style={barStyle} />
             </span>
             <span className="hbar-value">{item.formatted}</span>
           </button>
