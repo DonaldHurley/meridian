@@ -2,6 +2,9 @@
 
 A full-stack, self-updating AI model benchmarking and API provider intelligence platform inspired by [Artificial Analysis](https://artificialanalysis.ai/).
 
+- **Live Auto-Updating Site (GitHub Pages):** https://donaldhurley.github.io/meridian/ *(automatically refreshed every 6 hours via GitHub Actions)*
+- **Full-Stack Mode (Node 22 + SQLite + REST API):** Run locally or self-host via Docker for live on-demand sync, historical SQLite snapshots, and programmatic REST API access.
+
 ## Key Features
 
 - **Zero-Key Multi-Source Auto-Sync Engine**: Automatically pulls, normalizes, deduplicates, and joins live data every 6 hours (configurable) from:
