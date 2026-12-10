@@ -1,0 +1,43 @@
+{
+  "name": "Meridian — AI Model & API Provider Analysis",
+  "short_name": "Meridian",
+  "description": "Self-updating independent AI model benchmarks, Pareto frontiers, daily AI news & rumours, and multi-provider API pricing.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b101b",
+  "theme_color": "#1d4ed8",
+  "categories": ["productivity", "developer", "news", "utilities"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Models Leaderboard",
+      "short_name": "Models",
+      "url": "./#models"
+    },
+    {
+      "name": "API Providers",
+      "short_name": "Providers",
+      "url": "./#providers"
+    },
+    {
+      "name": "Cost & Recommender Tools",
+      "short_name": "Tools",
+      "url": "./#tools"
+    }
+  ]
+}

@@ -51,7 +51,7 @@ export function RadarCompareChart({ models }: RadarCompareChartProps) {
   const size = 340;
   const cx = size / 2;
   const cy = size / 2;
-  const radius = 114;
+  const radius = 104;
   const rings = [25, 50, 75, 100];
 
   const angleFor = (idx: number) => (Math.PI * 2 * idx) / AXES.length - Math.PI / 2;
@@ -63,11 +63,11 @@ export function RadarCompareChart({ models }: RadarCompareChartProps) {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, width: '100%', minWidth: 0 }}>
       <svg
         width="100%"
-        viewBox={`0 0 ${size} ${size}`}
-        style={{ maxWidth: 360, height: 'auto' }}
+        viewBox="-26 -6 392 352"
+        style={{ maxWidth: 360, height: 'auto', display: 'block' }}
         role="img"
         aria-label="Multi-axis model capability radar chart"
       >

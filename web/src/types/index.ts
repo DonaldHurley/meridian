@@ -144,6 +144,33 @@ export interface ChangelogEntry {
   details: Record<string, unknown>;
 }
 
+export interface NewsItemRecord {
+  id: string;
+  title: string;
+  url: string;
+  discussion_url: string | null;
+  source_id: string;
+  source_name: string;
+  category: 'official' | 'news' | 'rumour';
+  summary: string | null;
+  published_at: string;
+  points: number | null;
+  comments: number | null;
+  mentioned_labs: string[];
+  synced_at: string;
+}
+
+export interface NewsResponse {
+  count: number;
+  counts_by_category: {
+    all: number;
+    official: number;
+    news: number;
+    rumour: number;
+  };
+  data: NewsItemRecord[];
+}
+
 export interface SnapshotPoint {
   captured_at: string;
   model_id: string;
@@ -166,6 +193,7 @@ export interface HealthResponse {
     total_providers: number;
     total_endpoints: number;
     snapshot_count: number;
+    news_count?: number;
   };
   last_sync: SyncRunRecord | null;
   scheduler: {

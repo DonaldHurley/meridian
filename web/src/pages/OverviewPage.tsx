@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, RefreshCw } from 'lucide-react';
-import type { ChangelogEntry, HealthResponse, ModelRecord, PageId } from '../types';
+import type { ChangelogEntry, HealthResponse, ModelRecord, NewsItemRecord, PageId } from '../types';
 import {
   fmtRelativeTime,
   fmtScore,
@@ -11,6 +11,7 @@ import {
 import { getLabMeta } from '../utils/labs';
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { BrandLogo } from '../components/BrandLogo';
+import { DailyNewsBriefing } from '../components/DailyNewsBriefing';
 import { HorizontalBarChart, type BarItem } from '../components/charts/HorizontalBarChart';
 import {
   ParetoScatterChart,
@@ -22,6 +23,7 @@ import { LabBadge } from '../components/LabBadge';
 interface OverviewPageProps {
   models: ModelRecord[];
   changelog: ChangelogEntry[];
+  news: NewsItemRecord[];
   health: HealthResponse | null;
   onSelectModel: (model: ModelRecord) => void;
   onNavigate: (page: PageId) => void;
@@ -59,6 +61,7 @@ const EXPLORER_TABS: Array<{ id: ExplorerTab; label: string; subtitle: string }>
 export function OverviewPage({
   models,
   changelog,
+  news,
   health,
   onSelectModel,
   onNavigate,
@@ -418,6 +421,9 @@ export function OverviewPage({
         })}
       </section>
 
+      {/* Live Daily AI News, Official Lab Updates & Frontier Rumours */}
+      <DailyNewsBriefing items={news} />
+
       {/* 3 Flagship Snapshot Strips */}
       <section className="grid-3 animate-rise stagger-2" aria-label="Headline model rankings">
         <div className="panel">
@@ -592,7 +598,7 @@ export function OverviewPage({
       </section>
 
       {/* Capability Indexes & Benchmarks Bar Explorer + Recent Releases Changelog */}
-      <section id="capability-explorer" className="grid-sidebar" style={{ gridTemplateColumns: 'minmax(0, 1.55fr) minmax(320px, 1fr)' }}>
+      <section id="capability-explorer" className="grid-sidebar grid-explorer-split">
         <div className="panel">
           <div className="panel-header">
             <div className="panel-title-group">

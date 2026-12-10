@@ -89,21 +89,25 @@ export function PipelinePage({ health, onTriggerSync, syncing }: PipelinePagePro
       id: 'models',
       title: 'List Top Benchmarked Language Models',
       path: '/api/v1/models?benchmarked=true&sort=intelligence&limit=10',
+      staticFile: './data/models.json',
     },
     {
       id: 'providers',
       title: 'List API Providers by Frontier Coverage',
       path: '/api/v1/providers?sort=frontier',
+      staticFile: './data/providers.json',
+    },
+    {
+      id: 'news',
+      title: 'Fetch Daily AI News, Lab Updates & Rumours',
+      path: '/api/v1/news?limit=25',
+      staticFile: './data/news.json',
     },
     {
       id: 'changelog',
       title: 'Fetch Auto-Detected Releases & Price Shifts',
       path: '/api/v1/changelog?limit=15',
-    },
-    {
-      id: 'health',
-      title: 'Pipeline Health & Sync Telemetry',
-      path: '/api/v1/health',
+      staticFile: './data/changelog.json',
     },
   ];
 
@@ -114,11 +118,11 @@ export function PipelinePage({ health, onTriggerSync, syncing }: PipelinePagePro
     setTimeout(() => setCopiedCmd(null), 1800);
   };
 
-  const tryEndpoint = async (endpointPath: string) => {
-    setPreviewPath(endpointPath);
+  const tryEndpoint = async (endpointPath: string, staticFile: string) => {
+    setPreviewPath(api.isStatic() ? staticFile : endpointPath);
     setApiPreview('Fetching live response…');
     try {
-      const res = await fetch(endpointPath);
+      const res = await fetch(api.isStatic() ? staticFile : endpointPath);
       const json = await res.json();
       setApiPreview(JSON.stringify(json, null, 2).slice(0, 3200));
     } catch (err) {
@@ -463,7 +467,7 @@ export function PipelinePage({ health, onTriggerSync, syncing }: PipelinePagePro
                   <div style={{ display: 'flex', gap: 6 }}>
                     <button
                       className="btn btn-sm"
-                      onClick={() => tryEndpoint(ex.path)}
+                      onClick={() => tryEndpoint(ex.path, ex.staticFile)}
                     >
                       <Play size={11} /> Try
                     </button>

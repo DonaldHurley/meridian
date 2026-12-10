@@ -7,6 +7,7 @@ import {
   rowToChangelog,
   rowToEndpoint,
   rowToModel,
+  rowToNewsItem,
   rowToProvider,
   rowToSyncRun,
 } from './db.js';
@@ -25,7 +26,8 @@ function exportStaticSiteBundle(outDir: string) {
         (SELECT COUNT(*) FROM models WHERE open_weights = 1) as open_weights_models,
         (SELECT COUNT(*) FROM providers) as total_providers,
         (SELECT COUNT(*) FROM provider_endpoints) as total_endpoints,
-        (SELECT COUNT(DISTINCT captured_at) FROM snapshots) as snapshot_count`
+        (SELECT COUNT(DISTINCT captured_at) FROM snapshots) as snapshot_count,
+        (SELECT COUNT(*) FROM news_items) as news_count`
     )
     .get() as Record<string, number>;
 
@@ -107,6 +109,19 @@ function exportStaticSiteBundle(outDir: string) {
     >
   ).map(rowToChangelog);
 
+  const newsItems = (
+    db
+      .prepare(`SELECT * FROM news_items ORDER BY published_at DESC LIMIT 65`)
+      .all() as Array<Record<string, unknown>>
+  ).map(rowToNewsItem);
+
+  const countsByCategory = {
+    all: newsItems.length,
+    official: newsItems.filter((n) => n.category === 'official').length,
+    news: newsItems.filter((n) => n.category === 'news').length,
+    rumour: newsItems.filter((n) => n.category === 'rumour').length,
+  };
+
   const history = db
     .prepare(
       `SELECT
@@ -136,6 +151,10 @@ function exportStaticSiteBundle(outDir: string) {
   fs.writeFileSync(
     path.join(outDir, 'changelog.json'),
     JSON.stringify({ count: changelog.length, data: changelog })
+  );
+  fs.writeFileSync(
+    path.join(outDir, 'news.json'),
+    JSON.stringify({ count: newsItems.length, counts_by_category: countsByCategory, data: newsItems })
   );
   fs.writeFileSync(path.join(outDir, 'history.json'), JSON.stringify({ data: history }));
   fs.writeFileSync(

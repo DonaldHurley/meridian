@@ -34,7 +34,7 @@ export function DataAttributionFooter({ onNavigate }: FooterProps) {
             <a href="https://github.com/BerriAI/litellm" target="_blank" rel="noreferrer">
               LiteLLM
             </a>
-            .
+            , plus live RSS/Atom feeds from official AI labs &amp; tech publications.
           </span>
           <button
             className="btn btn-ghost btn-sm"

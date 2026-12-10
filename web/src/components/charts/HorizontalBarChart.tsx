@@ -49,7 +49,10 @@ export function HorizontalBarChart({
 
         const barStyle: CSSProperties & { '--bar-delay': string } = {
           width: `${pct}%`,
-          backgroundColor: fill,
+          background:
+            fill.startsWith('#')
+              ? `linear-gradient(90deg, ${fill}d9 0%, ${fill} 100%)`
+              : fill,
           '--bar-delay': `${Math.min(idx * 24, 340)}ms`,
         };
 

@@ -6,6 +6,7 @@ import {
   rowToChangelog,
   rowToEndpoint,
   rowToModel,
+  rowToNewsItem,
   rowToProvider,
   rowToSyncRun,
   setSetting,
@@ -27,7 +28,8 @@ apiRouter.get('/health', (_req, res) => {
         (SELECT COUNT(*) FROM models WHERE open_weights = 1) as open_weights_models,
         (SELECT COUNT(*) FROM providers) as total_providers,
         (SELECT COUNT(*) FROM provider_endpoints) as total_endpoints,
-        (SELECT COUNT(DISTINCT captured_at) FROM snapshots) as snapshot_count`
+        (SELECT COUNT(DISTINCT captured_at) FROM snapshots) as snapshot_count,
+        (SELECT COUNT(*) FROM news_items) as news_count`
     )
     .get() as Record<string, number>;
 
@@ -361,6 +363,47 @@ apiRouter.get('/changelog', (req, res) => {
   res.json({
     count: rows.length,
     data: rows.map(rowToChangelog),
+  });
+});
+
+/**
+ * GET /api/v1/news
+ * Daily AI news, official lab announcements, and frontier rumours & community signals
+ */
+apiRouter.get('/news', (req, res) => {
+  const limit = Math.max(1, Math.min(100, Number(req.query.limit) || 60));
+  const category = req.query.category as string | undefined;
+
+  const allCountRows = db
+    .prepare(`SELECT category, COUNT(*) as cnt FROM news_items GROUP BY category`)
+    .all() as Array<{ category: string; cnt: number }>;
+
+  const countsByCategory: Record<string, number> = {
+    all: 0,
+    official: 0,
+    news: 0,
+    rumour: 0,
+  };
+  for (const r of allCountRows) {
+    countsByCategory[r.category] = r.cnt;
+    countsByCategory.all += r.cnt;
+  }
+
+  const sql =
+    category && category !== 'all'
+      ? `SELECT * FROM news_items WHERE category = ? ORDER BY published_at DESC LIMIT ?`
+      : `SELECT * FROM news_items ORDER BY published_at DESC LIMIT ?`;
+
+  const rows = (
+    category && category !== 'all'
+      ? db.prepare(sql).all(category, limit)
+      : db.prepare(sql).all(limit)
+  ) as Array<Record<string, unknown>>;
+
+  res.json({
+    count: rows.length,
+    counts_by_category: countsByCategory,
+    data: rows.map(rowToNewsItem),
   });
 });
 

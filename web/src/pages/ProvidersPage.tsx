@@ -59,12 +59,22 @@ export function ProvidersPage({
 
   useEffect(() => {
     if (!selectedModelId) return;
+    let cancelled = false;
     setLoadingMatrix(true);
     api
       .getModelEndpoints(selectedModelId)
-      .then((res) => setModelEndpoints(res.data))
-      .catch(() => setModelEndpoints([]))
-      .finally(() => setLoadingMatrix(false));
+      .then((res) => {
+        if (!cancelled) setModelEndpoints(res.data);
+      })
+      .catch(() => {
+        if (!cancelled) setModelEndpoints([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingMatrix(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [selectedModelId]);
 
   useEffect(() => {
@@ -93,6 +103,15 @@ export function ProvidersPage({
     return () => {
       cancelled = true;
     };
+  }, [inspectProviderId]);
+
+  useEffect(() => {
+    if (!inspectProviderId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setInspectProviderId(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [inspectProviderId]);
 
   const selectedModel = useMemo(
@@ -248,7 +267,8 @@ export function ProvidersPage({
                   className={`pill${selectedModelId === m.id ? ' active' : ''}`}
                   onClick={() => setSelectedModelId(m.id)}
                 >
-                  {m.name}
+                  <BrandLogo id={m.lab} size={15} />
+                  <span>{m.name}</span>
                 </button>
               ))}
             </div>
@@ -602,6 +622,8 @@ export function ProvidersPage({
                       </a>
                     )}
                     <button
+                      id="close-provider-drawer"
+                      type="button"
                       className="icon-btn"
                       onClick={() => setInspectProviderId(null)}
                       aria-label="Close provider detail"

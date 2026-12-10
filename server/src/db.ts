@@ -6,6 +6,7 @@ import type {
   CapabilityIndices,
   ChangelogEntry,
   ModelRecord,
+  NewsItemRecord,
   ProviderEndpointRecord,
   ProviderRecord,
   SnapshotPoint,
@@ -181,6 +182,25 @@ export function initSchema(): void {
       value TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS news_items (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      url TEXT NOT NULL,
+      discussion_url TEXT,
+      source_id TEXT NOT NULL,
+      source_name TEXT NOT NULL,
+      category TEXT NOT NULL,
+      summary TEXT,
+      published_at TEXT NOT NULL,
+      points INTEGER,
+      comments INTEGER,
+      mentioned_labs TEXT DEFAULT '[]',
+      synced_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_news_pub ON news_items(published_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_news_cat ON news_items(category, published_at DESC);
   `);
 
   // Seed default settings if absent
@@ -338,6 +358,24 @@ export function rowToChangelog(row: Record<string, unknown>): ChangelogEntry {
     lab: String(row.lab),
     summary: String(row.summary),
     details: safeJsonParse<Record<string, unknown>>(row.details, {}),
+  };
+}
+
+export function rowToNewsItem(row: Record<string, unknown>): NewsItemRecord {
+  return {
+    id: String(row.id),
+    title: String(row.title),
+    url: String(row.url),
+    discussion_url: row.discussion_url ? String(row.discussion_url) : null,
+    source_id: String(row.source_id),
+    source_name: String(row.source_name),
+    category: (String(row.category || 'news') as NewsItemRecord['category']),
+    summary: row.summary ? String(row.summary) : null,
+    published_at: String(row.published_at),
+    points: row.points != null ? Number(row.points) : null,
+    comments: row.comments != null ? Number(row.comments) : null,
+    mentioned_labs: safeJsonParse<string[]>(row.mentioned_labs, []),
+    synced_at: String(row.synced_at),
   };
 }
 

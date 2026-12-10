@@ -2,6 +2,7 @@ import type {
   ChangelogEntry,
   HealthResponse,
   ModelRecord,
+  NewsResponse,
   ProviderEndpointRecord,
   ProviderRecord,
   SettingsResponse,
@@ -292,6 +293,24 @@ export const api = {
     const sp = new URLSearchParams({ limit: String(limit) });
     if (eventType && eventType !== 'all') sp.set('event_type', eventType);
     return request<{ count: number; data: ChangelogEntry[] }>(`/api/v1/changelog?${sp}`);
+  },
+
+  getNews: async (category?: string, limit = 65): Promise<NewsResponse> => {
+    if (await detectStaticMode()) {
+      const all = await fetchStaticJson<NewsResponse>('news.json');
+      const data =
+        category && category !== 'all'
+          ? all.data.filter((n) => n.category === category).slice(0, limit)
+          : all.data.slice(0, limit);
+      return {
+        count: data.length,
+        counts_by_category: all.counts_by_category,
+        data,
+      };
+    }
+    const sp = new URLSearchParams({ limit: String(limit) });
+    if (category && category !== 'all') sp.set('category', category);
+    return request<NewsResponse>(`/api/v1/news?${sp}`);
   },
 
   getHistory: async () => {

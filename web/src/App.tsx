@@ -5,10 +5,12 @@ import type {
   ChangelogEntry,
   HealthResponse,
   ModelRecord,
+  NewsItemRecord,
   PageId,
   ProviderRecord,
 } from './types';
 import { Navbar } from './components/Navbar';
+import { BottomNav } from './components/BottomNav';
 import { CommandSearch } from './components/CommandSearch';
 import { ModelDrawer } from './components/ModelDrawer';
 import { DataAttributionFooter } from './components/DataAttributionFooter';
@@ -39,6 +41,7 @@ export function App() {
   const [models, setModels] = useState<ModelRecord[]>([]);
   const [providers, setProviders] = useState<ProviderRecord[]>([]);
   const [changelog, setChangelog] = useState<ChangelogEntry[]>([]);
+  const [news, setNews] = useState<NewsItemRecord[]>([]);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -83,16 +86,22 @@ export function App() {
   const loadAll = useCallback(async (showSpinner = false) => {
     if (showSpinner) setLoading(true);
     try {
-      const [h, m, p, c] = await Promise.all([
+      const [h, m, p, c, n] = await Promise.all([
         api.getHealth(),
         api.getModels({ limit: 1500 }),
         api.getProviders(),
         api.getChangelog(40),
+        api.getNews('all', 65).catch(() => ({
+          count: 0,
+          counts_by_category: { all: 0, official: 0, news: 0, rumour: 0 },
+          data: [] as NewsItemRecord[],
+        })),
       ]);
       setHealth(h);
       setModels(m.data);
       setProviders(p.data);
       setChangelog(c.data);
+      setNews(n.data);
       setSyncing(h.syncing);
       setError(null);
     } catch (err) {
@@ -184,6 +193,7 @@ export function App() {
               <OverviewPage
                 models={models}
                 changelog={changelog}
+                news={news}
                 health={health}
                 onSelectModel={setSelectedModel}
                 onNavigate={navigate}
@@ -235,6 +245,9 @@ export function App() {
       </main>
 
       <DataAttributionFooter onNavigate={navigate} />
+
+      {/* Mobile & Tablet Sticky Bottom Navigation */}
+      <BottomNav activePage={page} onNavigate={navigate} compareCount={compareIds.length} />
 
       {/* Floating Compare Tray when models are checked outside the Compare page */}
       {compareModels.length > 0 && page !== 'compare' && (

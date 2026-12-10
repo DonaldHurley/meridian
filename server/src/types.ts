@@ -148,3 +148,19 @@ export interface SnapshotPoint {
   task_cost_usd: number | null;
   host_count: number;
 }
+
+export interface NewsItemRecord {
+  id: string;
+  title: string;
+  url: string;
+  discussion_url: string | null;
+  source_id: string;
+  source_name: string;
+  category: 'official' | 'news' | 'rumour';
+  summary: string | null;
+  published_at: string;
+  points: number | null;
+  comments: number | null;
+  mentioned_labs: string[];
+  synced_at: string;
+}

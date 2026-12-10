@@ -242,15 +242,7 @@ export function ModelDrawer({
                 {capEntries.map(({ key, label }) => {
                   const val = detail.capability_indices[key]!;
                   return (
-                    <div
-                      key={key}
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: '165px 1fr 48px',
-                        alignItems: 'center',
-                        gap: 10,
-                      }}
-                    >
+                    <div key={key} className="drawer-cap-row">
                       <span style={{ fontSize: '0.83rem', color: 'var(--text-secondary)' }}>{label}</span>
                       <div className="hbar-track" style={{ height: 14 }}>
                         <div

@@ -284,12 +284,13 @@ export function ParetoScatterChart({
 
   return (
     <div className="scatter-wrap">
-      <svg
-        className="scatter-svg"
-        viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-        role="img"
-        aria-label={`${yCfg.label} vs ${xCfg.label} scatter plot with Pareto efficiency frontier`}
-      >
+      <div className="scatter-scroll-frame">
+        <svg
+          className="scatter-svg"
+          viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+          role="img"
+          aria-label={`${yCfg.label} vs ${xCfg.label} scatter plot with Pareto efficiency frontier`}
+        >
         <rect
           x={quadX}
           y={quadY}
@@ -435,7 +436,8 @@ export function ParetoScatterChart({
             </g>
           );
         })}
-      </svg>
+        </svg>
+      </div>
 
       {/* Rich Floating Hover Tooltip with Brand Logo */}
       {hovered && (

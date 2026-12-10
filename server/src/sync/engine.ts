@@ -29,6 +29,7 @@ import { fetchArtificialAnalysisDirect } from './sources/artificialanalysis.js';
 import { fetchLiteLlmSource } from './sources/litellm.js';
 import { fetchLlmPricingSource } from './sources/llmpricing.js';
 import { fetchModelsDevSource } from './sources/modelsdev.js';
+import { fetchDailyAiNews } from './sources/news.js';
 import {
   fetchOpenRouterEndpointsBatch,
   fetchOpenRouterModels,
@@ -143,7 +144,7 @@ async function executeSync(
     const enrichEndpoints = getSetting('enrich_openrouter_endpoints') !== 'false';
 
     // 1. Fetch primary sources in parallel with resilient error isolation
-    const [llmPricingRes, modelsDevRes, openRouterRes, liteLlmRes, aaDirectRes] =
+    const [llmPricingRes, modelsDevRes, openRouterRes, liteLlmRes, aaDirectRes, newsRes] =
       await Promise.all([
         (async () => {
           const t0 = Date.now();
@@ -288,6 +289,33 @@ async function executeSync(
               id: 'artificialanalysis',
               name: 'Artificial Analysis Direct API v2',
               url: 'https://artificialanalysis.ai/api/v2/language/models/free',
+              status: 'error',
+              records: 0,
+              duration_ms: Date.now() - t0,
+              error: err instanceof Error ? err.message : String(err),
+            });
+            return null;
+          }
+        })(),
+        (async () => {
+          const t0 = Date.now();
+          try {
+            const data = await fetchDailyAiNews(startedAt);
+            sourceStatuses.push({
+              id: 'ai_news',
+              name: 'Daily AI News & Frontier Signals',
+              url: 'https://openai.com/news/rss.xml',
+              status: data.items.length > 0 ? 'ok' : 'error',
+              records: data.items.length,
+              duration_ms: Date.now() - t0,
+              note: `${data.items.length} stories across ${data.sourcesOk} credible feeds`,
+            });
+            return data;
+          } catch (err) {
+            sourceStatuses.push({
+              id: 'ai_news',
+              name: 'Daily AI News & Frontier Signals',
+              url: 'https://openai.com/news/rss.xml',
               status: 'error',
               records: 0,
               duration_ms: Date.now() - t0,
@@ -1364,6 +1392,34 @@ async function executeSync(
             m.ttft_sec,
             m.task_cost_usd,
             m.host_count
+          );
+        }
+      }
+
+      // Refresh daily AI news & rumours feed if fetched
+      if (newsRes && newsRes.items.length > 0) {
+        db.exec('DELETE FROM news_items');
+        const insertNews = db.prepare(`
+          INSERT INTO news_items (
+            id, title, url, discussion_url, source_id, source_name,
+            category, summary, published_at, points, comments, mentioned_labs, synced_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+        for (const item of newsRes.items) {
+          insertNews.run(
+            item.id,
+            item.title,
+            item.url,
+            item.discussion_url,
+            item.source_id,
+            item.source_name,
+            item.category,
+            item.summary,
+            item.published_at,
+            item.points,
+            item.comments,
+            JSON.stringify(item.mentioned_labs),
+            syncedAt
           );
         }
       }

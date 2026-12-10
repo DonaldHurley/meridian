@@ -145,7 +145,7 @@ export function ComparePage({
           <select
             id="compare-add-select"
             className="select"
-            style={{ minWidth: 250 }}
+            style={{ minWidth: 220, maxWidth: '100%' }}
             value={pickerVal}
             disabled={effectiveIds.length >= 4}
             onChange={(e) => addModel(e.target.value)}
@@ -200,7 +200,7 @@ export function ComparePage({
       ) : (
         <>
           {/* Radar + Core Metrics Split */}
-          <section className="grid-sidebar" style={{ gridTemplateColumns: '380px minmax(0, 1fr)' }}>
+          <section className="grid-sidebar grid-compare-split">
             <div className="panel">
               <div className="panel-header">
                 <div className="panel-title-group">
