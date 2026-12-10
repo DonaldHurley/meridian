@@ -422,7 +422,7 @@ export function OverviewPage({
       </section>
 
       {/* Live Daily AI News, Official Lab Updates & Frontier Rumours */}
-      <DailyNewsBriefing items={news} />
+      <DailyNewsBriefing items={news} onRefresh={onTriggerSync} syncing={syncing} />
 
       {/* 3 Flagship Snapshot Strips */}
       <section className="grid-3 animate-rise stagger-2" aria-label="Headline model rankings">

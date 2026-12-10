@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
   schedule:
-    # Auto-refresh live benchmarks & redeploy GitHub Pages every 6 hours UTC
-    - cron: '0 */6 * * *'
+    # Auto-refresh live benchmarks, provider quotes & daily AI news every 2 hours UTC
+    - cron: '0 */2 * * *'
   workflow_dispatch:
 
 permissions:

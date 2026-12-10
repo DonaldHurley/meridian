@@ -9,6 +9,7 @@ import type {
   SnapshotPoint,
   SyncRunRecord,
 } from '../types';
+import { runBrowserLiveSync, type BrowserLiveSyncResult } from './liveSync';
 
 interface StaticEndpointsBundle {
   by_model: Record<string, ProviderEndpointRecord[]>;
@@ -17,12 +18,27 @@ interface StaticEndpointsBundle {
 let staticMode: boolean | null = null;
 let staticModePromise: Promise<boolean> | null = null;
 const staticCache = new Map<string, Promise<unknown>>();
+let cacheBustNonce = 0;
 
-function fetchStaticJson<T>(filename: string): Promise<T> {
-  if (!staticCache.has(filename)) {
+let liveOverlay: {
+  health: HealthResponse;
+  modelsRes: {
+    count: number;
+    labs: Array<{ lab: string; count: number; max_intel: number | null }>;
+    data: ModelRecord[];
+  };
+  news: NewsResponse;
+  runs: SyncRunRecord[];
+} | null = null;
+
+function fetchStaticJson<T>(filename: string, forceFresh = false): Promise<T> {
+  if (forceFresh || !staticCache.has(filename)) {
+    const qs = cacheBustNonce > 0 ? `?t=${cacheBustNonce}` : '';
     staticCache.set(
       filename,
-      fetch(`./data/${filename}`).then((r) => {
+      fetch(`./data/${filename}${qs}`, {
+        cache: forceFresh || cacheBustNonce > 0 ? 'no-store' : 'no-cache',
+      }).then((r) => {
         if (!r.ok) throw new Error(`Static data missing: ${filename}`);
         return r.json();
       })
@@ -167,6 +183,7 @@ export const api = {
 
   getHealth: async (): Promise<HealthResponse> => {
     if (await detectStaticMode()) {
+      if (liveOverlay) return liveOverlay.health;
       return fetchStaticJson<HealthResponse>('health.json');
     }
     return request<HealthResponse>('/api/v1/health');
@@ -174,6 +191,7 @@ export const api = {
 
   getModels: async (params?: Record<string, string | number | boolean | undefined>) => {
     if (await detectStaticMode()) {
+      if (liveOverlay) return liveOverlay.modelsRes;
       return fetchStaticJson<{
         count: number;
         labs: Array<{ lab: string; count: number; max_intel: number | null }>;
@@ -199,7 +217,9 @@ export const api = {
   getModelDetail: async (slugOrId: string) => {
     if (await detectStaticMode()) {
       const [modelsRes, epBundle] = await Promise.all([
-        fetchStaticJson<{ data: ModelRecord[] }>('models.json'),
+        liveOverlay
+          ? Promise.resolve(liveOverlay.modelsRes)
+          : fetchStaticJson<{ data: ModelRecord[] }>('models.json'),
         fetchStaticJson<StaticEndpointsBundle>('endpoints.json'),
       ]);
       const model = modelsRes.data.find((m) => m.slug === slugOrId || m.id === slugOrId);
@@ -236,7 +256,9 @@ export const api = {
     if (await detectStaticMode()) {
       const [provsRes, modelsRes, epBundle] = await Promise.all([
         fetchStaticJson<{ data: ProviderRecord[] }>('providers.json'),
-        fetchStaticJson<{ data: ModelRecord[] }>('models.json'),
+        liveOverlay
+          ? Promise.resolve(liveOverlay.modelsRes)
+          : fetchStaticJson<{ data: ModelRecord[] }>('models.json'),
         fetchStaticJson<StaticEndpointsBundle>('endpoints.json'),
       ]);
       const provider = provsRes.data.find((p) => p.id === providerId);
@@ -297,7 +319,7 @@ export const api = {
 
   getNews: async (category?: string, limit = 65): Promise<NewsResponse> => {
     if (await detectStaticMode()) {
-      const all = await fetchStaticJson<NewsResponse>('news.json');
+      const all = liveOverlay ? liveOverlay.news : await fetchStaticJson<NewsResponse>('news.json');
       const data =
         category && category !== 'all'
           ? all.data.filter((n) => n.category === category).slice(0, limit)
@@ -350,7 +372,9 @@ export const api = {
     require_tools?: boolean;
   }) => {
     if (await detectStaticMode()) {
-      const modelsRes = await fetchStaticJson<{ data: ModelRecord[] }>('models.json');
+      const modelsRes = liveOverlay
+        ? liveOverlay.modelsRes
+        : await fetchStaticJson<{ data: ModelRecord[] }>('models.json');
       return computeClientRecommendation(modelsRes.data, payload);
     }
     return request<{
@@ -367,25 +391,86 @@ export const api = {
 
   getSyncRuns: async () => {
     if (await detectStaticMode()) {
+      if (liveOverlay) return { syncing: false, data: liveOverlay.runs };
       return fetchStaticJson<{ syncing: boolean; data: SyncRunRecord[] }>('sync-runs.json');
     }
     return request<{ syncing: boolean; data: SyncRunRecord[] }>('/api/v1/sync/runs');
   },
 
-  triggerSync: async () => {
+  triggerSync: async (): Promise<{
+    ok: boolean;
+    run: SyncRunRecord;
+    summary?: string;
+  }> => {
     if (await detectStaticMode()) {
+      // 1. Cache-bust the static baseline bundle in case a new GitHub Actions build deployed
+      cacheBustNonce = Date.now();
       staticCache.clear();
-      const runs = await fetchStaticJson<{ data: SyncRunRecord[] }>('sync-runs.json');
-      return { ok: true, run: runs.data[0] };
+      const [baseHealth, baseModels, baseNews, baseRuns] = await Promise.all([
+        fetchStaticJson<HealthResponse>('health.json', true),
+        fetchStaticJson<{
+          count: number;
+          labs: Array<{ lab: string; count: number; max_intel: number | null }>;
+          data: ModelRecord[];
+        }>('models.json', true),
+        fetchStaticJson<NewsResponse>('news.json', true).catch(() => ({
+          count: 0,
+          counts_by_category: { all: 0, official: 0, news: 0, rumour: 0 },
+          data: [],
+        })),
+        fetchStaticJson<{ data: SyncRunRecord[] }>('sync-runs.json', true).catch(() => ({
+          data: [] as SyncRunRecord[],
+        })),
+      ]);
+
+      // 2. Run real-time browser live sync directly against CORS-enabled upstream APIs
+      const live: BrowserLiveSyncResult = await runBrowserLiveSync({
+        health: baseHealth,
+        models: baseModels.data,
+        news: baseNews,
+      });
+
+      const prevRuns = liveOverlay?.runs || baseRuns.data || [];
+      liveOverlay = {
+        health: live.health,
+        modelsRes: {
+          count: live.models.length,
+          labs: live.labs,
+          data: live.models,
+        },
+        news: live.news,
+        runs: [live.run, ...prevRuns].slice(0, 25),
+      };
+
+      const sec = ((live.run.duration_ms || 0) / 1000).toFixed(1);
+      const deltaParts: string[] = [];
+      if (live.newModelsAdded > 0) deltaParts.push(`+${live.newModelsAdded} new models`);
+      if (live.modelsUpdated > 0) deltaParts.push(`${live.modelsUpdated} updated`);
+      if (live.newStoriesAdded > 0) deltaParts.push(`+${live.newStoriesAdded} fresh stories`);
+
+      const summary =
+        live.liveSourcesOk > 0
+          ? `Synced live in ${sec}s · ${live.models.length.toLocaleString()} models · ${live.news.count} briefing stories${deltaParts.length ? ` (${deltaParts.join(', ')})` : ''}`
+          : `Reloaded latest snapshot (${live.models.length.toLocaleString()} models · ${live.news.count} stories)`;
+
+      return { ok: true, run: live.run, summary };
     }
-    return request<{ ok: boolean; run: SyncRunRecord }>('/api/v1/sync', { method: 'POST' });
+
+    const res = await request<{ ok: boolean; run: SyncRunRecord }>('/api/v1/sync', {
+      method: 'POST',
+    });
+    const sec = ((res.run.duration_ms || 0) / 1000).toFixed(1);
+    return {
+      ...res,
+      summary: `Synced live in ${sec}s · ${res.run.models_synced.toLocaleString()} models · ${res.run.endpoints_synced.toLocaleString()} quotes`,
+    };
   },
 
   getSettings: async (): Promise<SettingsResponse> => {
     if (await detectStaticMode()) {
       return {
         auto_sync_enabled: true,
-        sync_interval_minutes: 360,
+        sync_interval_minutes: 120,
         enrich_openrouter_endpoints: true,
         has_aa_api_key: false,
         aa_api_key_masked: '',

@@ -5,6 +5,7 @@ import { fmtRelativeTime } from '../utils/format';
 interface NavbarProps {
   activePage: PageId;
   onNavigate: (page: PageId) => void;
+  onTriggerSync: () => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   onOpenSearch: () => void;
@@ -24,6 +25,7 @@ const NAV_ITEMS: Array<{ id: PageId; label: string }> = [
 export function Navbar({
   activePage,
   onNavigate,
+  onTriggerSync,
   theme,
   onToggleTheme,
   onOpenSearch,
@@ -94,9 +96,11 @@ export function Navbar({
 
           <button
             id="nav-sync-status"
+            type="button"
             className="sync-status-btn"
-            onClick={() => onNavigate('pipeline')}
-            title="View live sync pipeline & upstream feeds"
+            onClick={onTriggerSync}
+            disabled={Boolean(syncing)}
+            title="Click to sync live benchmarks, pricing & AI news now"
           >
             {syncing ? <RefreshCw size={13} className="spin" /> : <span className={dotClass} />}
             <span className="mono" style={{ fontSize: '0.76rem' }}>

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowRight, CheckCircle2, X } from 'lucide-react';
 import { api } from './api/client';
 import type {
   ChangelogEntry,
@@ -46,6 +46,8 @@ export function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [syncToast, setSyncToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   const [selectedModel, setSelectedModel] = useState<ModelRecord | null>(null);
   const [focusedProviderId, setFocusedProviderId] = useState<string | null>(null);
@@ -124,17 +126,28 @@ export function App() {
     return () => clearInterval(timer);
   }, [health?.syncing, models.length, loadAll]);
 
+  const showToast = useCallback((message: string) => {
+    setSyncToast(message);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setSyncToast(null);
+    }, 6000);
+  }, []);
+
   const triggerSync = useCallback(async () => {
+    if (syncing) return;
     setSyncing(true);
+    setError(null);
     try {
-      await api.triggerSync();
+      const res = await api.triggerSync();
       await loadAll(false);
+      showToast(res.summary || 'Live sync complete — latest benchmarks & news loaded.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sync failed');
+      setError(err instanceof Error ? err.message : 'Live sync failed — please retry.');
     } finally {
       setSyncing(false);
     }
-  }, [loadAll]);
+  }, [syncing, loadAll, showToast]);
 
   const toggleCompare = useCallback((model: ModelRecord) => {
     setCompareIds((prev) => {
@@ -148,15 +161,18 @@ export function App() {
     .map((id) => models.find((m) => m.id === id))
     .filter((m): m is ModelRecord => Boolean(m));
 
+  const effectiveHealth = health ? { ...health, syncing: syncing || health.syncing } : null;
+
   return (
     <div className="app-shell">
       <Navbar
         activePage={page}
         onNavigate={navigate}
+        onTriggerSync={triggerSync}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
         onOpenSearch={() => setSearchOpen(true)}
-        health={health}
+        health={effectiveHealth}
         compareCount={compareIds.length}
       />
 
@@ -194,7 +210,7 @@ export function App() {
                 models={models}
                 changelog={changelog}
                 news={news}
-                health={health}
+                health={effectiveHealth}
                 onSelectModel={setSelectedModel}
                 onNavigate={navigate}
                 onTriggerSync={triggerSync}
@@ -235,7 +251,7 @@ export function App() {
 
             {page === 'pipeline' && (
               <PipelinePage
-                health={health}
+                health={effectiveHealth}
                 onTriggerSync={triggerSync}
                 syncing={syncing}
               />
@@ -248,6 +264,22 @@ export function App() {
 
       {/* Mobile & Tablet Sticky Bottom Navigation */}
       <BottomNav activePage={page} onNavigate={navigate} compareCount={compareIds.length} />
+
+      {/* Live Sync Confirmation Toast */}
+      {syncToast && (
+        <div id="sync-toast" className="sync-toast" role="status" aria-live="polite">
+          <CheckCircle2 size={16} className="sync-toast-icon" />
+          <span style={{ flex: 1 }}>{syncToast}</span>
+          <button
+            type="button"
+            className="sync-toast-close"
+            onClick={() => setSyncToast(null)}
+            aria-label="Dismiss notification"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
       {/* Floating Compare Tray when models are checked outside the Compare page */}
       {compareModels.length > 0 && page !== 'compare' && (

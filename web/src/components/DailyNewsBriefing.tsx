@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpRight, Flame, MessageSquare, Newspaper, Radio, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Flame, MessageSquare, Newspaper, Radio, RefreshCw, Sparkles } from 'lucide-react';
 import type { NewsItemRecord } from '../types';
 import { fmtRelativeTime } from '../utils/format';
 import { getLabMeta } from '../utils/labs';
@@ -7,7 +7,8 @@ import { BrandLogo, SourceLogo } from './BrandLogo';
 
 interface DailyNewsBriefingProps {
   items: NewsItemRecord[];
-  onFilterLab?: (lab: string) => void;
+  onRefresh?: () => void;
+  syncing?: boolean;
 }
 
 type NewsTab = 'all' | 'official' | 'news' | 'rumour';
@@ -21,7 +22,7 @@ const CATEGORY_META: Record<
   rumour: { label: 'Rumour & Signal', badgeClass: 'badge-amber' },
 };
 
-export function DailyNewsBriefing({ items }: DailyNewsBriefingProps) {
+export function DailyNewsBriefing({ items, onRefresh, syncing = false }: DailyNewsBriefingProps) {
   const [tab, setTab] = useState<NewsTab>('all');
   const [expanded, setExpanded] = useState(false);
 
@@ -96,11 +97,25 @@ export function DailyNewsBriefing({ items }: DailyNewsBriefingProps) {
     >
       <div className="panel-header">
         <div className="panel-title-group">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <h2>Daily AI Briefing</h2>
             <span className="badge badge-neutral mono" style={{ fontSize: '0.7rem' }}>
               13 live feeds
             </span>
+            {onRefresh && (
+              <button
+                id="news-refresh-btn"
+                type="button"
+                className="btn btn-ghost btn-sm"
+                style={{ height: 24, padding: '0 8px', fontSize: '0.73rem' }}
+                onClick={onRefresh}
+                disabled={syncing}
+                title="Pull latest stories and live benchmarks now"
+              >
+                <RefreshCw size={12} className={syncing ? 'spin' : ''} />
+                {syncing ? 'Refreshing…' : 'Refresh'}
+              </button>
+            )}
           </div>
           <span className="panel-subtitle">
             Credible official lab blogs, frontier news reporting &amp; vetted rumours and community signals
