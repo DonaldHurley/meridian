@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { EffortPicker } from './EffortPicker';
+import { selectionId, withEffort } from '../utils/efforts';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, ExternalLink, Plus, X } from 'lucide-react';
 import { api } from '../api/client';
 import type { ModelRecord, ProviderEndpointRecord, SnapshotPoint } from '../types';
@@ -21,7 +23,8 @@ import { TrendChart } from './charts/TrendChart';
 interface ModelDrawerProps {
   model: ModelRecord | null;
   onClose: () => void;
-  isCompared: boolean;
+  compareIds: string[];
+  onSelect: (model:ModelRecord)=>void;
   onToggleCompare: (model: ModelRecord) => void;
 }
 
@@ -37,25 +40,33 @@ const CAPABILITY_LABELS: Array<{ key: keyof ModelRecord['capability_indices']; l
 export function ModelDrawer({
   model,
   onClose,
-  isCompared,
+  compareIds, onSelect,
   onToggleCompare,
 }: ModelDrawerProps) {
-  const [detail, setDetail] = useState<ModelRecord | null>(model);
+  const [record, setRecord] = useState<ModelRecord | null>(null);
+  const slug=model?.slug;
+  const detail = useMemo(()=>{
+    if (!model || record?.slug !== model.slug) return model;
+    const variant = record.aa_variants?.find(v=>v.id===model.aa_selected);
+    return variant ? withEffort(record,variant) : record;
+  },[record,model]);
   const [endpoints, setEndpoints] = useState<ProviderEndpointRecord[]>([]);
   const [history, setHistory] = useState<SnapshotPoint[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!model) return;
-    setDetail(model);
+    if (!slug) return;
+    setRecord(null);
+    setEndpoints([]);
+    setHistory([]);
     setLoading(true);
     let cancelled = false;
 
     api
-      .getModelDetail(model.slug)
+      .getModelDetail(slug)
       .then((res) => {
         if (!cancelled) {
-          setDetail(res.data);
+          setRecord(res.data);
           setEndpoints(res.endpoints);
           setHistory(res.history);
         }
@@ -70,7 +81,7 @@ export function ModelDrawer({
     return () => {
       cancelled = true;
     };
-  }, [model]);
+  }, [slug]);
 
   useEffect(() => {
     if (!model) return;
@@ -83,6 +94,7 @@ export function ModelDrawer({
 
   if (!model || !detail) return null;
 
+  const isCompared = compareIds.includes(selectionId(detail));
   const labMeta = getLabMeta(detail.lab);
   const evalEntries = Object.entries(detail.evals || {}).sort((a, b) => b[1] - a[1]);
   const capEntries = CAPABILITY_LABELS.filter(
@@ -125,7 +137,7 @@ export function ModelDrawer({
               </div>
               <h2 style={{ fontSize: '1.42rem' }}>{detail.name}</h2>
               <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                {detail.id}
+                {record?.id ?? detail.id}
               </span>
             </div>
           </div>
@@ -134,6 +146,7 @@ export function ModelDrawer({
             <button
               id="drawer-toggle-compare"
               className={`btn btn-sm ${isCompared ? 'btn-primary' : ''}`}
+              disabled={!isCompared && compareIds.length>=4}
               onClick={() => onToggleCompare(detail)}
             >
               {isCompared ? <Check size={14} /> : <Plus size={14} />}
@@ -151,13 +164,30 @@ export function ModelDrawer({
         </div>
 
         <div className="drawer-body">
+          <EffortPicker model={detail} onSelect={onSelect} compareIds={compareIds} onToggleCompare={onToggleCompare}/>
           {detail.description && (
             <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
               {detail.description}
             </p>
           )}
 
-          {/* Flagship KPI Strip */}
+          {detail.intelligence_index == null && <p className="coverage-note">Unscored · No Intelligence Index is available for this setting. Missing metrics appear as dashes.</p>}
+          {detail.intelligence_index == null ? (
+            <div className="kpi-strip">
+              {[
+                ['Context', fmtContext(detail.context_window), 'tokens'],
+                ['Max output', fmtContext(detail.max_output), 'tokens'],
+                ['Cache read', fmtPrice(detail.price_cache_read), 'per 1M tokens'],
+                ['Providers', String(detail.host_count), 'listed hosts'],
+              ].map(([label, value, unit]) => (
+                <div className="kpi-box" key={label}>
+                  <span className="kpi-label">{label}</span>
+                  <span className="kpi-value">{value}</span>
+                  <span className="kpi-sub">{unit}</span>
+                </div>
+              ))}
+            </div>
+          ) : (
           <div className="kpi-strip">
             <div className="kpi-box">
               <span className="kpi-label">Intelligence Index</span>
@@ -185,6 +215,7 @@ export function ModelDrawer({
             </div>
           </div>
 
+          )}
           {/* Model Specs & Pricing Breakdown */}
           <div className="grid-2" style={{ gap: 14 }}>
             <div className="panel" style={{ padding: 14 }}>

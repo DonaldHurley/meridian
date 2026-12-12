@@ -120,114 +120,6 @@ body {
 .stagger-3 { animation-delay: 150ms; }
 .stagger-4 { animation-delay: 205ms; }
 
-/* ========== Category Leader Spotlight Cards ========== */
-.leaders-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.leader-card {
-  position: relative;
-  text-align: left;
-  width: 100%;
-  padding: 16px 18px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-xs);
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-  overflow: hidden;
-  transition:
-    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 200ms ease,
-    border-color 200ms ease;
-}
-
-.leader-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2.5px;
-  background: var(--leader-accent, var(--accent));
-  opacity: 0.9;
-}
-
-.leader-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--border-default);
-  box-shadow: var(--shadow-md);
-}
-
-.leader-card:hover .brand-logo-tile {
-  transform: scale(1.06);
-  border-color: var(--border-strong);
-}
-
-.leader-eyebrow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.72rem;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.045em;
-  color: var(--text-muted);
-}
-
-.leader-main {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.leader-name {
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.leader-lab {
-  font-size: 0.76rem;
-  color: var(--text-muted);
-}
-
-.leader-foot {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 9px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.leader-metric {
-  font-family: var(--font-mono);
-  font-size: 1.18rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: -0.02em;
-}
-
-.leader-sub {
-  font-size: 0.73rem;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* ========== Daily AI Briefing — Editorial Magazine News & Rumours ========== */
 .news-panel {
   overflow: hidden;
@@ -981,9 +873,6 @@ body {
 
 /* ========== Responsive Breakpoints ========== */
 @media (max-width: 1120px) {
-  .leaders-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .news-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1047,9 +936,6 @@ body {
 }
 
 @media (max-width: 520px) {
-  .leaders-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .hbar-row {
     grid-template-columns: minmax(112px, 148px) minmax(0, 1fr) 58px;
     gap: 8px;
@@ -1127,7 +1013,6 @@ body {
   .scatter-tooltip {
     animation: none !important;
   }
-  .leader-card:hover,
   .hbar-row:hover,
   .pick-card:hover,
   .news-lead-card:hover,

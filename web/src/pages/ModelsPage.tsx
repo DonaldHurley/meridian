@@ -1,3 +1,5 @@
+import { configurations, selectionId } from '../utils/efforts';
+import { matchesModel } from '../utils/releases';
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Download, Search, SlidersHorizontal } from 'lucide-react';
 import type { ModelRecord } from '../types';
@@ -54,17 +56,24 @@ const COLUMN_GROUPS: Array<{ id: ColumnGroup; label: string }> = [
 ];
 
 export function ModelsPage({
-  models,
+  models: catalog,
   onSelectModel,
   compareIds,
   onToggleCompare,
 }: ModelsPageProps) {
+  const [expanded,setExpanded]=useState(()=>window.location.hash==='#models?settings=aa');
+  const showSettings = (enabled:boolean) => {
+    setExpanded(enabled);
+    window.history.replaceState(null,'',enabled?'#models?settings=aa':'#models');
+    setVisibleCount(100);
+  };
+  const models=useMemo(()=>expanded ? configurations(catalog).filter(m=>m.aa_selected) : catalog,[expanded,catalog]);
   const [search, setSearch] = useState('');
   const [labFilter, setLabFilter] = useState('all');
   const [licenseFilter, setLicenseFilter] = useState<'all' | 'open' | 'proprietary'>('all');
   const [reasoningOnly, setReasoningOnly] = useState(false);
   const [multimodalOnly, setMultimodalOnly] = useState(false);
-  const [benchmarkedOnly, setBenchmarkedOnly] = useState(true);
+  const [benchmarkedOnly, setBenchmarkedOnly] = useState(false);
   const [maxPrice, setMaxPrice] = useState<string>('');
   const [minContext, setMinContext] = useState<number>(0);
   const [columnGroup, setColumnGroup] = useState<ColumnGroup>('overview');
@@ -100,7 +109,7 @@ export function ModelsPage({
       }
       if (q) {
         const hay = `${m.name} ${m.id} ${m.lab} ${getLabMeta(m.lab).name}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+        if (!hay.includes(q) && !matchesModel(m,q)) return false;
       }
       return true;
     });
@@ -230,9 +239,8 @@ export function ModelsPage({
         <div className="masthead-copy">
           <h1>Language Models Leaderboard</h1>
           <p className="masthead-subtitle">
-            Compare {models.length.toLocaleString()} AI models across intelligence benchmarks,
-            capability indexes, output speed, latency, token pricing, and context length. Select up
-            to 4 models to compare side by side.
+             {expanded ? `${models.length.toLocaleString()} Artificial Analysis configurations. Select up to four settings to compare. A dash indicates a missing metric.` :
+             'The table shows one result per model. Choose AA settings to compare individual reasoning levels.'}
           </p>
         </div>
 
@@ -265,18 +273,25 @@ export function ModelsPage({
           <div className="toolbar-group">
             <div className="segmented">
               <button
+                id="filter-efforts"
+                className={`seg-btn${expanded ? ' active' : ''}`}
+                onClick={()=>{showSettings(true);setBenchmarkedOnly(false)}}
+              >
+                AA settings ({catalog.reduce((n,m) => n + (m.aa_variants?.length ?? 0),0)})
+              </button>
+              <button
                 id="filter-benchmarked-only"
                 className={`seg-btn${benchmarkedOnly ? ' active' : ''}`}
-                onClick={() => setBenchmarkedOnly(true)}
+                onClick={() => {showSettings(false);setBenchmarkedOnly(true)}}
               >
-                Benchmarked ({models.filter((m) => m.intelligence_index != null).length})
+                Benchmarked ({catalog.filter((m) => m.intelligence_index != null).length})
               </button>
               <button
                 id="filter-all-models"
-                className={`seg-btn${!benchmarkedOnly ? ' active' : ''}`}
-                onClick={() => setBenchmarkedOnly(false)}
+                className={`seg-btn${!expanded && !benchmarkedOnly ? ' active' : ''}`}
+                onClick={() => {showSettings(false);setBenchmarkedOnly(false)}}
               >
-                All Models ({models.length})
+                All Models ({catalog.length})
               </button>
             </div>
           </div>
@@ -510,7 +525,7 @@ export function ModelsPage({
             </thead>
             <tbody>
               {filtered.slice(0, visibleCount).map((m, idx) => {
-                const isSelected = compareIds.includes(m.id);
+                const isSelected = compareIds.includes(selectionId(m));
                 return (
                   <tr
                     key={m.id}
@@ -537,6 +552,7 @@ export function ModelsPage({
                           <span className="model-cell-name">{m.name}</span>
                           <span className="model-cell-sub">
                             <span>{getLabMeta(m.lab).name}</span>
+                            {!expanded && (m.aa_variants?.length??0)>1 && <span>{m.aa_variants?.length} settings</span>}
                             {m.open_weights && (
                               <span className="badge badge-emerald" style={{ padding: '0 5px', fontSize: '0.67rem' }}>
                                 Open

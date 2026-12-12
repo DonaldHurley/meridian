@@ -16,10 +16,10 @@ interface NavbarProps {
 const NAV_ITEMS: Array<{ id: PageId; label: string }> = [
   { id: 'overview', label: 'Overview' },
   { id: 'models', label: 'Models' },
-  { id: 'providers', label: 'API Providers' },
+  { id: 'providers', label: 'Providers' },
   { id: 'tools', label: 'Tools' },
   { id: 'compare', label: 'Compare' },
-  { id: 'pipeline', label: 'Pipeline & API' },
+  { id: 'pipeline', label: 'Pipeline' },
 ];
 
 export function Navbar({
@@ -34,12 +34,6 @@ export function Navbar({
 }: NavbarProps) {
   const syncing = health?.syncing;
   const lastSync = health?.last_sync;
-  const dotClass = syncing
-    ? 'status-dot syncing'
-    : lastSync?.status === 'error'
-      ? 'status-dot error'
-      : 'status-dot';
-
   return (
     <header className="topbar">
       <div className="topbar-inner">
@@ -49,21 +43,8 @@ export function Navbar({
           onClick={() => onNavigate('overview')}
           aria-label="Meridian Home"
         >
-          <span className="brand-mark brand-mark-meridian" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.6" />
-              <path
-                d="M5.5 16.5 9.2 8.2l3.1 4.6 3.5-5.6 2.7 9.3"
-                stroke="currentColor"
-                strokeWidth="2.1"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle cx="15.8" cy="7.2" r="2.1" fill="#3B82F6" />
-            </svg>
-          </span>
+          <img src="./icon.svg" width="34" height="34" alt="" />
           <span className="brand-wordmark">Meridian</span>
-          <span className="brand-sub">AI Index</span>
         </button>
 
         <nav className="nav-links" aria-label="Primary navigation">
@@ -85,31 +66,25 @@ export function Navbar({
         <div className="topbar-actions">
           <button
             id="open-command-search"
+            aria-label="Search models"
             className="search-trigger"
             onClick={onOpenSearch}
             title="Quick search (⌘K)"
           >
             <Search size={14} />
-            <span>Search models…</span>
+            <span>Search models</span>
             <kbd className="kbd">⌘K</kbd>
           </button>
 
           <button
-            id="nav-sync-status"
+            id="nav-sync-status" aria-label="Sync data"
             type="button"
             className="sync-status-btn"
             onClick={onTriggerSync}
             disabled={Boolean(syncing)}
-            title="Click to sync live benchmarks, pricing & AI news now"
+            title={lastSync?.completed_at ? `Updated ${fmtRelativeTime(lastSync.completed_at)}. Sync now` : 'Sync now'}
           >
-            {syncing ? <RefreshCw size={13} className="spin" /> : <span className={dotClass} />}
-            <span className="mono" style={{ fontSize: '0.76rem' }}>
-              {syncing
-                ? 'Syncing…'
-                : lastSync?.completed_at
-                  ? fmtRelativeTime(lastSync.completed_at)
-                  : 'Live'}
-            </span>
+            {syncing ? <RefreshCw size={13} className="spin" /> : <RefreshCw size={16} />}
           </button>
 
           <button

@@ -1,3 +1,5 @@
+import { fetchLeaderboard, leaderboardUrl } from './sources/leaderboard.js';
+import { attachBenchmarks, applyVariants } from './variants.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -43,6 +45,7 @@ export function isSyncRunning(): boolean {
 }
 
 interface MutableModel {
+  aa_variants?: ModelRecord['aa_variants'];
   id: string;
   slug: string;
   name: string;
@@ -144,7 +147,7 @@ async function executeSync(
     const enrichEndpoints = getSetting('enrich_openrouter_endpoints') !== 'false';
 
     // 1. Fetch primary sources in parallel with resilient error isolation
-    const [llmPricingRes, modelsDevRes, openRouterRes, liteLlmRes, aaDirectRes, newsRes] =
+    const [llmPricingRes, modelsDevRes, openRouterRes, liteLlmRes, aaDirectRes, newsRes, board] =
       await Promise.all([
         (async () => {
           const t0 = Date.now();
@@ -321,6 +324,21 @@ async function executeSync(
               duration_ms: Date.now() - t0,
               error: err instanceof Error ? err.message : String(err),
             });
+            return null;
+          }
+        })(),
+        (async () => {
+          const t0 = Date.now();
+          const source = {id:'aa-leaderboard', name:'Artificial Analysis leaderboard', url:leaderboardUrl};
+          try {
+            const board = await fetchLeaderboard(path.join(getDataDir(), 'aa-cache'));
+            const warning = board.cachedBoard || board.missing.length || board.stale;
+            sourceStatuses.push({...source, status:warning?'error':'ok',
+              error:warning ? `AA ${board.cachedBoard?'cached leaderboard':'profile refresh incomplete'} · ${board.missing.length} missing · ${board.stale} stale` : undefined, records:board.rows.length, duration_ms:Date.now()-t0,
+              note: `${board.rows.length} configurations across ${new Set(board.rows.map(r=>r.release.slug)).size} releases · ${board.missing.length} missing · ${board.stale} stale`});
+            return board;
+          } catch (err) {
+            sourceStatuses.push({...source, status:'error', records:0, duration_ms:Date.now()-t0,error:String(err)});
             return null;
           }
         })(),
@@ -882,59 +900,14 @@ async function executeSync(
       }
     }
 
-    // 2F. Overlay optional direct Artificial Analysis v2 data if user provided an API key
-    if (aaDirectRes && aaDirectRes.length > 0) {
-      for (const aam of aaDirectRes) {
-        const matchedId = resolveCanonicalId(aam.slug, aam.name);
-        if (!matchedId) continue;
-        const model = modelsMap.get(matchedId)!;
-        model.sources.add('artificialanalysis-direct');
-
-        const ev = aam.evaluations;
-        if (ev?.artificial_analysis_intelligence_index != null) {
-          model.intelligence_index = ev.artificial_analysis_intelligence_index;
-        }
-        if (ev?.artificial_analysis_coding_index != null) {
-          model.coding_index = ev.artificial_analysis_coding_index;
-        }
-        if (ev?.artificial_analysis_agentic_index != null) {
-          model.agentic_index = ev.artificial_analysis_agentic_index;
-        }
-        if (ev) {
-          model.capability_indices = {
-            ...model.capability_indices,
-            ...(ev.artificial_analysis_economics_index != null
-              ? { economics: ev.artificial_analysis_economics_index }
-              : {}),
-            ...(ev.artificial_analysis_engineering_index != null
-              ? { engineering: ev.artificial_analysis_engineering_index }
-              : {}),
-            ...(ev.artificial_analysis_finance_and_accounting_index != null
-              ? { finance_and_accounting: ev.artificial_analysis_finance_and_accounting_index }
-              : {}),
-            ...(ev.artificial_analysis_healthcare_and_medical_index != null
-              ? { healthcare_and_medical: ev.artificial_analysis_healthcare_and_medical_index }
-              : {}),
-            ...(ev.artificial_analysis_legal_index != null
-              ? { legal: ev.artificial_analysis_legal_index }
-              : {}),
-            ...(ev.artificial_analysis_strategy_and_ops_index != null
-              ? { strategy_and_ops: ev.artificial_analysis_strategy_and_ops_index }
-              : {}),
-          };
-        }
-        const speed =
-          aam.performance_v3?.mean_output_tokens_per_second ??
-          aam.performance?.median_output_tokens_per_second;
-        const ttft =
-          aam.performance_v3?.mean_time_to_first_token_seconds ??
-          aam.performance?.median_time_to_first_token_seconds;
-        if (speed != null) model.speed_tps = speed;
-        if (ttft != null) model.ttft_sec = ttft;
-        if (aam.artificial_analysis_intelligence_index_cost?.cost_per_task?.total_cost != null) {
-          model.task_cost_usd =
-            aam.artificial_analysis_intelligence_index_cost.cost_per_task.total_cost;
-        }
+    // Combine rows by AA configuration ID before applying a single coherent summary.
+    attachBenchmarks(modelsMap,board,aaDirectRes??[]);
+    // Keep the last known configurations if a page or upstream feed is unavailable.
+    for(const row of db.prepare("SELECT id, aa_variants FROM models WHERE aa_variants != '[]'").all()){
+      const model=modelsMap.get(String(row.id));
+      if(model && !model.aa_variants?.length) {
+        const previous=JSON.parse(String(row.aa_variants));
+        if(previous.length) applyVariants(model,previous);
       }
     }
 
@@ -1156,13 +1129,22 @@ async function executeSync(
     // 5. Commit everything inside a single fast SQLite transaction
     db.exec('BEGIN');
     try {
+      // A later catalogue can supply a provider ID for an AA-only release.
+      // Retire only superseded synthetic records, never a provider model.
+      const attached = new Set([...modelsMap.values()].map(m=>m.aa_variants?.[0]?.release_slug));
+      for (const old of existingMap.values()) {
+        const slug = old.aa_variants?.[0]?.release_slug;
+        if (old.id.startsWith('aa/') && slug && attached.has(slug) && !modelsMap.has(old.id)) {
+          db.prepare('DELETE FROM models WHERE id = ?').run(old.id);
+        }
+      }
       const upsertModel = db.prepare(`
         INSERT INTO models (
           id, slug, name, lab, family, description, kind, status,
           open_weights, reasoning, reasoning_efforts, tool_call, structured_output,
           context_window, max_output, knowledge_cutoff, input_modalities, output_modalities,
           release_date, last_updated, openrouter_id, huggingface_id,
-          intelligence_index, coding_index, agentic_index, capability_indices, evals,
+          intelligence_index, coding_index, agentic_index, capability_indices, evals, aa_variants,
           speed_tps, ttft_sec, task_cost_usd,
           price_input, price_output, price_cache_read, price_cache_write,
           price_blended, price_blended_min, cheapest_provider, official_provider,
@@ -1173,7 +1155,7 @@ async function executeSync(
           ?, ?, ?, ?, ?,
           ?, ?, ?, ?, ?,
           ?, ?, ?, ?,
-          ?, ?, ?, ?, ?,
+          ?, ?, ?, ?, ?, ?,
           ?, ?, ?,
           ?, ?, ?, ?,
           ?, ?, ?, ?,
@@ -1202,14 +1184,15 @@ async function executeSync(
           last_updated = COALESCE(excluded.last_updated, models.last_updated),
           openrouter_id = COALESCE(excluded.openrouter_id, models.openrouter_id),
           huggingface_id = COALESCE(excluded.huggingface_id, models.huggingface_id),
-          intelligence_index = COALESCE(excluded.intelligence_index, models.intelligence_index),
-          coding_index = COALESCE(excluded.coding_index, models.coding_index),
-          agentic_index = COALESCE(excluded.agentic_index, models.agentic_index),
+          intelligence_index = CASE WHEN excluded.aa_variants != '[]' THEN excluded.intelligence_index ELSE COALESCE(excluded.intelligence_index, models.intelligence_index) END,
+          coding_index = CASE WHEN excluded.aa_variants != '[]' THEN excluded.coding_index ELSE COALESCE(excluded.coding_index, models.coding_index) END,
+          agentic_index = CASE WHEN excluded.aa_variants != '[]' THEN excluded.agentic_index ELSE COALESCE(excluded.agentic_index, models.agentic_index) END,
           capability_indices = excluded.capability_indices,
           evals = excluded.evals,
-          speed_tps = COALESCE(excluded.speed_tps, models.speed_tps),
-          ttft_sec = COALESCE(excluded.ttft_sec, models.ttft_sec),
-          task_cost_usd = COALESCE(excluded.task_cost_usd, models.task_cost_usd),
+          aa_variants = excluded.aa_variants,
+          speed_tps = CASE WHEN excluded.aa_variants != '[]' THEN excluded.speed_tps ELSE COALESCE(excluded.speed_tps, models.speed_tps) END,
+          ttft_sec = CASE WHEN excluded.aa_variants != '[]' THEN excluded.ttft_sec ELSE COALESCE(excluded.ttft_sec, models.ttft_sec) END,
+          task_cost_usd = CASE WHEN excluded.aa_variants != '[]' THEN excluded.task_cost_usd ELSE COALESCE(excluded.task_cost_usd, models.task_cost_usd) END,
           price_input = COALESCE(excluded.price_input, models.price_input),
           price_output = COALESCE(excluded.price_output, models.price_output),
           price_cache_read = COALESCE(excluded.price_cache_read, models.price_cache_read),
@@ -1267,6 +1250,7 @@ async function executeSync(
           m.agentic_index,
           JSON.stringify(m.capability_indices),
           JSON.stringify(m.evals),
+          JSON.stringify(m.aa_variants??[]),
           m.speed_tps,
           m.ttft_sec,
           m.task_cost_usd,

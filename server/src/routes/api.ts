@@ -57,7 +57,7 @@ apiRouter.get('/health', (_req, res) => {
  *   q, lab, open_weights (true|false), reasoning (true|false), multimodal (true|false),
  *   benchmarked (true|false), min_intelligence, max_price, min_context,
  *   sort (intelligence|price|price_min|speed|ttft|task_cost|context|release|usage|coding|agentic),
- *   order (asc|desc), limit
+ *   order (asc|desc), limit, offset
  */
 apiRouter.get('/models', (req, res) => {
   const {
@@ -72,7 +72,7 @@ apiRouter.get('/models', (req, res) => {
     min_context,
     sort = 'intelligence',
     order,
-    limit,
+    limit, offset,
   } = req.query as Record<string, string | undefined>;
 
   const clauses: string[] = [];
@@ -141,11 +141,11 @@ apiRouter.get('/models', (req, res) => {
       ${sortDef.col} ${dir},
       CASE WHEN intelligence_index IS NULL THEN 1 ELSE 0 END ASC,
       intelligence_index DESC,
-      host_count DESC
-    LIMIT ?
+      host_count DESC, id ASC
+    LIMIT ? OFFSET ?
   `;
 
-  const rows = db.prepare(sql).all(...params, limitNum) as Array<Record<string, unknown>>;
+  const rows = db.prepare(sql).all(...params, limitNum, Math.max(0, Math.trunc(Number(offset)) || 0)) as Array<Record<string, unknown>>;
   const models = rows.map(rowToModel);
 
   const labsRows = db

@@ -2,12 +2,13 @@
 
 A full-stack, self-updating AI model benchmarking and API provider intelligence platform inspired by [Artificial Analysis](https://artificialanalysis.ai/).
 
-- **Live Auto-Updating Site (GitHub Pages):** https://donaldhurley.github.io/meridian/ *(automatically refreshed every 6 hours via GitHub Actions)*
+- **Live Auto-Updating Site (GitHub Pages):** https://donaldhurley.github.io/meridian/ *(scheduled to refresh every 2 hours via GitHub Actions)*
 - **Full-Stack Mode (Node 22 + SQLite + REST API):** Run locally or self-host via Docker for live on-demand sync, historical SQLite snapshots, and programmatic REST API access.
 
 ## Key Features
 
 - **Zero-Key Multi-Source Auto-Sync Engine**: Automatically pulls, normalizes, deduplicates, and joins live data every 6 hours (configurable) from:
+  - **Artificial Analysis** directly supplies benchmark configurations from its [leaderboard](https://artificialanalysis.ai/leaderboards/models) and public model pages. See [benchmark coverage](#benchmark-coverage).
   - **LLM Pricing & Artificial Analysis v5 Feed** (`llmpricing.dev/api/models.json`) — Intelligence Index v5, 6 Capability Indexes, 29+ granular benchmarks, output speed (tok/s), TTFT, cost per task, and usage share
   - **Models.dev Open Catalog** (`models.dev/api.json`) — 329+ API providers, exact per-provider input/output/cache pricing, context windows, and reasoning effort metadata
   - **OpenRouter Live Catalog & Telemetry** (`openrouter.ai/api/v1/models` + `/endpoints`) — Live model catalog plus real-time 24h provider uptime and quantization telemetry on top frontier models
@@ -17,11 +18,12 @@ A full-stack, self-updating AI model benchmarking and API provider intelligence 
 - **Cross-Device Installable PWA**: Built for PC, phone, and tablet with responsive mobile-first layouts, frosted-glass sticky bottom navigation on `< 960px` viewports, `manifest.webmanifest`, vector app icons, Light/Dark editorial themes, and crisp multi-color vector brand logos.
 - **Historical Snapshots & Auto-Diff Changelog**: Persists every sync run in SQLite (`node:sqlite`), tracks time-series snapshots, and automatically detects new models, score updates, speed shifts, and price drops/increases.
 - **Interactive Analysis Views**:
-  - **Overview**: 4-card Category Leaders strip, **Daily AI Briefing** (Official Labs, AI News, Rumours & Signals), flagship Intelligence / Speed / Cost-per-Task leaderboards, interactive **Pareto Efficiency Frontier** scatter plot, tabbed Capability Indexes explorer, and Releases & Changelog feed.
+  - **Release spotlight** features the five latest dated, non-deprecated text models with at least two hosts and both token prices. New models appear before benchmark scores arrive. Search the full catalogue in Model explorer.
+  - **Overview** links a price frontier, top seven models and sortable explorer. Choose Intelligence, Coding or Agentic in Top models, then set a blended price ceiling or select open weights in Model explorer. All three views update together. The log chart excludes zero and missing prices. The dashed line connects models for which no cheaper model scores as well and no same-price model scores higher. Select a lab in the legend to highlight it. Advanced opens the full scatter plot with additional metrics.
   - **Models Leaderboard**: 1,300+ models with brand-logo lab filters, 6 column presets, multi-filtering, inline micro-bars, comparison checkboxes, and CSV/JSON export.
   - **API Providers**: Per-Model Provider Matrix (pricing spread, prompt cache discounts, quantization, live 24h uptime) + searchable directory of 350+ API providers with slide-over detail drawers.
   - **Interactive Decision Tools**: Custom Weighted Index Builder, Production Workload Cost Calculator (with prompt cache hit savings), and Meridian Advisor Model Recommender.
-  - **Side-by-Side Compare**: Up to 4 models overlaid on a 6-axis radar chart with winner-highlighted scorecards and granular benchmark diffs.
+  - **Side-by-Side Compare**: Select up to 4 models and use **Copy link** to share the selection. Links store model IDs and show the latest available data. Scored selections use a six-axis radar. If any model lacks an Intelligence Index, the monthly cost chart uses uncached token rates alongside the scorecard.
   - **Pipeline & REST API**: Live sync controls, upstream source health, scheduler settings, optional API key vault, audit logs, and built-in REST API v1 playground.
 
 ## Quick Start
@@ -44,10 +46,20 @@ docker compose up --build -d
 # Serves both the UI and REST API on http://localhost:3001
 ```
 
+Run `npm --prefix server run sync -- --export-only` to rebuild the static catalogue from the local SQLite database without fetching new data. Provider quotes for all models load on demand.
+
+## Benchmark coverage
+
+Open **Models → AA settings** or use `#models?settings=aa` to see configurations separately. Select up to four, including multiple efforts of one model. The overview shows one row per release using the highest available Intelligence Index. Task cost and performance come from that same configuration. Releases with no Intelligence Index retain any individual evaluations. The Coding and Agentic columns use Meridian's composite estimates when direct values are absent.
+
+The server refreshes the public leaderboard on every sync. It reads serialized JSON from the public pages without executing page scripts. The first sync also fetches individual release pages, including archived models, with three workers. Profiles in `server/data/aa-cache` are reused for seven days for active releases and 30 days for archived ones. Changes to the listed configuration names invalidate that cache. Pipeline reports missing or stale data. Public page structure can change. The optional keyed API supplements matching configurations. Browser-only refresh on GitHub Pages preserves direct results from the last deployed bundle.
+
+Both model API responses and the static catalogue include `aa_variants`, keyed by the Artificial Analysis configuration ID. Each entry contains its original label, release slug, indices, evaluations, task cost in USD, task time in seconds and available performance metrics. Missing values are null or omitted. AA-only releases have synthetic IDs beginning with `aa/` when there is no clear provider match.
+
 ## REST API v1
 
 - `GET /api/v1/health` — Dataset counts, scheduler config, and last sync summary
-- `GET /api/v1/models` — Filterable & sortable language models (`q`, `lab`, `open_weights`, `reasoning`, `multimodal`, `benchmarked`, `max_price`, `min_context`, `sort`, `order`, `limit`)
+- `GET /api/v1/models` — Filterable & sortable language models (`q`, `lab`, `open_weights`, `reasoning`, `multimodal`, `benchmarked`, `max_price`, `min_context`, `sort`, `order`, `limit`, `offset`)
 - `GET /api/v1/models/:slug` — Full model profile, all provider endpoints, and snapshot history
 - `GET /api/v1/providers` — API providers leaderboard (`q`, `tier`, `sort`)
 - `GET /api/v1/endpoints?model_id=...` — Per-model provider pricing & uptime matrix

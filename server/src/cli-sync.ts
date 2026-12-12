@@ -70,18 +70,11 @@ function exportStaticSiteBundle(outDir: string) {
 
   const providers = (
     db
-      .prepare(`SELECT * FROM providers ORDER BY frontier_count DESC, model_count DESC LIMIT 300`)
+      .prepare(`SELECT * FROM providers ORDER BY frontier_count DESC, model_count DESC`)
       .all() as Array<Record<string, unknown>>
   ).map(rowToProvider);
 
-  // Include all endpoints for benchmarked + top 120 popular models so GitHub Pages stays fast & rich
-  const priorityModelIds = new Set(
-    models
-      .filter((m) => m.intelligence_index != null || m.host_count >= 15)
-      .slice(0, 220)
-      .map((m) => m.id)
-  );
-
+  // The UI loads endpoint data on demand. Keep new, unscored releases searchable.
   const allEndpoints = (
     db
       .prepare(
@@ -94,13 +87,9 @@ function exportStaticSiteBundle(outDir: string) {
       .all() as Array<Record<string, unknown>>
   ).map(rowToEndpoint);
 
-  const byModel: Record<string, ReturnType<typeof rowToEndpoint>[]> = {};
+  const byModel: Record<string, ReturnType<typeof rowToEndpoint>[]> = Object.create(null);
   for (const ep of allEndpoints) {
-    if (!priorityModelIds.has(ep.model_id)) continue;
-    if (!byModel[ep.model_id]) byModel[ep.model_id] = [];
-    if (byModel[ep.model_id].length < 40) {
-      byModel[ep.model_id].push(ep);
-    }
+    (byModel[ep.model_id] ??= []).push(ep);
   }
 
   const changelog = (
@@ -165,6 +154,13 @@ function exportStaticSiteBundle(outDir: string) {
 }
 
 async function main() {
+  const staticOut =
+    process.env.MERIDIAN_STATIC_OUT || path.resolve(__dirname, '../../web/public/data');
+  if (process.argv.includes('--export-only')) {
+    if (!db.prepare('SELECT 1 FROM models LIMIT 1').get()) throw new Error('Sync the catalogue before exporting.');
+    exportStaticSiteBundle(staticOut);
+    return;
+  }
   console.log('[Meridian CLI Sync] Starting full data refresh...');
   const result = await runSync('cli');
   console.log(
@@ -176,8 +172,6 @@ async function main() {
     );
   }
 
-  const staticOut =
-    process.env.MERIDIAN_STATIC_OUT || path.resolve(__dirname, '../../web/public/data');
   exportStaticSiteBundle(staticOut);
 }
 

@@ -1,3 +1,4 @@
+import { matchesModel } from '../utils/releases';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import type { ModelRecord, ProviderRecord } from '../types';
@@ -52,9 +53,7 @@ export function CommandSearch({
     const mm = models
       .filter(
         (m) =>
-          m.name.toLowerCase().includes(q) ||
-          m.id.toLowerCase().includes(q) ||
-          m.lab.toLowerCase().includes(q)
+          matchesModel(m,q)
       )
       .slice(0, 10);
     const mp = providers

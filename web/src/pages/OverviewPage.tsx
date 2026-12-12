@@ -1,16 +1,12 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, RefreshCw } from 'lucide-react';
+import { Observatory } from '../components/Observatory';
 import type { ChangelogEntry, HealthResponse, ModelRecord, NewsItemRecord, PageId } from '../types';
 import {
-  fmtRelativeTime,
   fmtScore,
   fmtShortDate,
   fmtSpeed,
   fmtTaskCost,
 } from '../utils/format';
-import { getLabMeta } from '../utils/labs';
-import { AnimatedNumber } from '../components/AnimatedNumber';
-import { BrandLogo } from '../components/BrandLogo';
 import { DailyNewsBriefing } from '../components/DailyNewsBriefing';
 import { HorizontalBarChart, type BarItem } from '../components/charts/HorizontalBarChart';
 import {
@@ -22,6 +18,8 @@ import { LabBadge } from '../components/LabBadge';
 
 interface OverviewPageProps {
   models: ModelRecord[];
+  compareIds: string[];
+  onToggleCompare: (model: ModelRecord) => void;
   changelog: ChangelogEntry[];
   news: NewsItemRecord[];
   health: HealthResponse | null;
@@ -59,7 +57,7 @@ const EXPLORER_TABS: Array<{ id: ExplorerTab; label: string; subtitle: string }>
 ];
 
 export function OverviewPage({
-  models,
+  models, compareIds, onToggleCompare,
   changelog,
   news,
   health,
@@ -87,43 +85,6 @@ export function OverviewPage({
         .sort((a, b) => (b.intelligence_index ?? 0) - (a.intelligence_index ?? 0)),
     [models]
   );
-
-  // 3 Flagship Mini Strips
-  const topIntelligence: BarItem[] = useMemo(
-    () =>
-      benchmarked.slice(0, 8).map((m) => ({
-        model: m,
-        value: m.intelligence_index!,
-        formatted: fmtScore(m.intelligence_index),
-      })),
-    [benchmarked]
-  );
-
-  const topSpeed: BarItem[] = useMemo(
-    () =>
-      benchmarked
-        .filter((m) => m.speed_tps != null && (m.intelligence_index ?? 0) >= 30)
-        .sort((a, b) => (b.speed_tps ?? 0) - (a.speed_tps ?? 0))
-        .slice(0, 8)
-        .map((m) => ({
-          model: m,
-          value: m.speed_tps!,
-          formatted: fmtSpeed(m.speed_tps),
-        })),
-    [benchmarked]
-  );
-
-  const lowestTaskCost: BarItem[] = useMemo(() => {
-    const eligible = benchmarked
-      .filter((m) => m.task_cost_usd != null && m.task_cost_usd > 0 && (m.intelligence_index ?? 0) >= 35)
-      .sort((a, b) => (a.task_cost_usd ?? Infinity) - (b.task_cost_usd ?? Infinity))
-      .slice(0, 8);
-    return eligible.map((m) => ({
-      model: m,
-      value: m.task_cost_usd!,
-      formatted: fmtTaskCost(m.task_cost_usd),
-    }));
-  }, [benchmarked]);
 
   // Scatter dataset
   const scatterModels = useMemo(() => {
@@ -270,238 +231,14 @@ export function OverviewPage({
     return map;
   }, [models]);
 
-  const leaderIntelligence = benchmarked[0] || null;
-  const leaderFastest = topSpeed[0]?.model || null;
-  const leaderValue = useMemo(
-    () =>
-      benchmarked
-        .filter((m) => (m.intelligence_index ?? 0) >= 50 && m.task_cost_usd != null && m.task_cost_usd > 0)
-        .sort((a, b) => (a.task_cost_usd ?? Infinity) - (b.task_cost_usd ?? Infinity))[0] ||
-      lowestTaskCost[0]?.model ||
-      null,
-    [benchmarked, lowestTaskCost]
-  );
-  const leaderOpen = useMemo(
-    () => benchmarked.find((m) => m.open_weights) || null,
-    [benchmarked]
-  );
-
   return (
     <>
-      {/* Editorial Masthead */}
-      <section className="masthead animate-rise">
-        <div className="masthead-copy">
-          <h1>Independent analysis of AI models &amp; API providers</h1>
-          <p className="masthead-subtitle">
-            Self-updating benchmarks across intelligence, throughput, latency, and multi-provider
-            pricing—automatically synchronized from open catalogs and live endpoint telemetry.
-          </p>
-          <div className="masthead-meta">
-            <span className="meta-stat">
-              <strong>
-                <AnimatedNumber value={health?.counts.total_models ?? models.length} />
-              </strong>{' '}
-              models indexed
-            </span>
-            <span className="meta-stat">
-              <strong>
-                <AnimatedNumber value={health?.counts.benchmarked_models ?? benchmarked.length} />
-              </strong>{' '}
-              AA-benchmarked
-            </span>
-            <span className="meta-stat">
-              <strong>
-                <AnimatedNumber value={health?.counts.total_providers ?? 355} />
-              </strong>{' '}
-              API providers
-            </span>
-            <span className="meta-stat">
-              <strong>
-                <AnimatedNumber value={health?.counts.total_endpoints ?? 9047} />
-              </strong>{' '}
-              live quotes
-            </span>
-            {health?.last_sync?.completed_at && (
-              <span className="meta-stat">
-                Updated <strong>{fmtRelativeTime(health.last_sync.completed_at)}</strong>
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="masthead-actions">
-          <button
-            id="hero-explore-models"
-            className="btn btn-primary"
-            onClick={() => onNavigate('models')}
-          >
-            Full Leaderboard <ArrowRight size={15} />
-          </button>
-          <button
-            id="hero-compare-providers"
-            className="btn"
-            onClick={() => onNavigate('providers')}
-          >
-            API Providers
-          </button>
-          <button
-            id="hero-sync-now"
-            className="btn"
-            onClick={onTriggerSync}
-            disabled={syncing}
-            title="Fetch fresh data from all upstream feeds now"
-          >
-            <RefreshCw size={14} className={syncing ? 'spin' : ''} />
-            {syncing ? 'Syncing…' : 'Sync Live'}
-          </button>
-        </div>
-      </section>
-
-      {/* Category Leaders Spotlight Strip with Brand Logos */}
-      <section className="leaders-grid animate-rise stagger-1" aria-label="Category leaders">
-        {(
-          [
-            {
-              tag: '#1 Intelligence',
-              badge: 'Frontier',
-              model: leaderIntelligence,
-              metric: leaderIntelligence ? `${fmtScore(leaderIntelligence.intelligence_index)} / 100` : '—',
-              sub: leaderIntelligence ? `${fmtSpeed(leaderIntelligence.speed_tps)} · ${fmtTaskCost(leaderIntelligence.task_cost_usd)}/task` : '',
-            },
-            {
-              tag: 'Fastest Frontier',
-              badge: 'Throughput',
-              model: leaderFastest,
-              metric: leaderFastest ? fmtSpeed(leaderFastest.speed_tps) : '—',
-              sub: leaderFastest ? `Index ${fmtScore(leaderFastest.intelligence_index)} · ${fmtTaskCost(leaderFastest.task_cost_usd)}/task` : '',
-            },
-            {
-              tag: 'Best Value Frontier',
-              badge: 'Index ≥ 50',
-              model: leaderValue,
-              metric: leaderValue ? fmtTaskCost(leaderValue.task_cost_usd) : '—',
-              sub: leaderValue ? `Index ${fmtScore(leaderValue.intelligence_index)} · ${fmtSpeed(leaderValue.speed_tps)}` : '',
-            },
-            {
-              tag: '#1 Open Weights',
-              badge: 'Self-Hostable',
-              model: leaderOpen,
-              metric: leaderOpen ? `${fmtScore(leaderOpen.intelligence_index)} / 100` : '—',
-              sub: leaderOpen ? `${leaderOpen.host_count} hosts · ${fmtTaskCost(leaderOpen.task_cost_usd)}/task` : '',
-            },
-          ] as const
-        ).map((card) => {
-          if (!card.model) return null;
-          const m = card.model;
-          const meta = getLabMeta(m.lab);
-          return (
-            <button
-              key={card.tag}
-              className="leader-card"
-              style={{ ['--leader-accent' as string]: meta.color }}
-              onClick={() => onSelectModel(m)}
-            >
-              <div className="leader-eyebrow">
-                <span>{card.tag}</span>
-                <span className="badge badge-neutral">{card.badge}</span>
-              </div>
-              <div className="leader-main">
-                <BrandLogo id={m.lab} size={34} />
-                <div style={{ minWidth: 0 }}>
-                  <div className="leader-name">{m.name}</div>
-                  <div className="leader-lab">{meta.name}</div>
-                </div>
-              </div>
-              <div className="leader-foot">
-                <span className="leader-metric">{card.metric}</span>
-                <span className="leader-sub">{card.sub}</span>
-              </div>
-            </button>
-          );
-        })}
-      </section>
-
-      {/* Live Daily AI News, Official Lab Updates & Frontier Rumours */}
+      <Observatory models={models} health={health} onSelectModel={onSelectModel}
+        compareIds={compareIds} onToggleCompare={onToggleCompare} onNavigate={onNavigate} />
       <DailyNewsBriefing items={news} onRefresh={onTriggerSync} syncing={syncing} />
 
-      {/* 3 Flagship Snapshot Strips */}
-      <section className="grid-3 animate-rise stagger-2" aria-label="Headline model rankings">
-        <div className="panel">
-          <div className="panel-header panel-header-nowrap">
-            <div className="panel-title-group">
-              <h3>Intelligence</h3>
-              <span className="panel-subtitle">AA Intelligence Index v5 · Higher is better</span>
-            </div>
-            <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('models')}>
-              All →
-            </button>
-          </div>
-          <div className="panel-body">
-            <HorizontalBarChart
-              items={topIntelligence}
-              maxValue={70}
-              compact
-              animKey="mini-intel"
-              onSelectModel={onSelectModel}
-            />
-          </div>
-        </div>
-
-        <div className="panel">
-          <div className="panel-header panel-header-nowrap">
-            <div className="panel-title-group">
-              <h3>Output Speed</h3>
-              <span className="panel-subtitle">Tokens/sec (Index ≥ 30) · Higher is better</span>
-            </div>
-            <button
-              className="btn btn-ghost btn-sm"
-              onClick={() => {
-                setExplorerTab('speed');
-                document.getElementById('capability-explorer')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-            >
-              More →
-            </button>
-          </div>
-          <div className="panel-body">
-            <HorizontalBarChart
-              items={topSpeed}
-              compact
-              animKey="mini-speed"
-              onSelectModel={onSelectModel}
-            />
-          </div>
-        </div>
-
-        <div className="panel">
-          <div className="panel-header panel-header-nowrap">
-            <div className="panel-title-group">
-              <h3>Cost per Task</h3>
-              <span className="panel-subtitle">Frontier models (Index ≥ 35) · Lower is better</span>
-            </div>
-            <button
-              className="btn btn-ghost btn-sm"
-              onClick={() => {
-                setExplorerTab('cost_per_task');
-                document.getElementById('capability-explorer')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-            >
-              More →
-            </button>
-          </div>
-          <div className="panel-body">
-            <HorizontalBarChart
-              items={lowestTaskCost}
-              compact
-              animKey="mini-cost"
-              onSelectModel={onSelectModel}
-            />
-          </div>
-        </div>
-      </section>
-
       {/* Interactive Pareto Efficiency Frontier Scatter Plot */}
-      <section className="panel animate-rise stagger-3" aria-label="Pareto efficiency scatter chart">
+      <section id="advanced" className="panel animate-rise stagger-3" aria-label="Pareto efficiency scatter chart">
         <div className="panel-header">
           <div className="panel-title-group">
             <h2>Pareto Efficiency Frontier</h2>

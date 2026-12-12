@@ -7,7 +7,24 @@ export interface CapabilityIndices {
   strategy_and_ops?: number | null;
 }
 
+export interface AaVariant {
+  id: string;
+  release_slug: string;
+  name: string;
+  effort: string;
+  intelligence_index: number | null;
+  coding_index: number | null;
+  agentic_index: number | null;
+  capability_indices: CapabilityIndices;
+  evals: Record<string, number>;
+  speed_tps: number | null;
+  ttft_sec: number | null;
+  task_cost_usd: number | null;
+  task_time_sec: number | null;
+}
+
 export interface ModelRecord {
+  aa_variants?: AaVariant[];
   id: string;
   slug: string;
   name: string;

@@ -7,3 +7,4 @@ server/data/*.db-wal
 server/data/*.db-shm
 .env
 .DS_Store
+server/data/aa-cache/

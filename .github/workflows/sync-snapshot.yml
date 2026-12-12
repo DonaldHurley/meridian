@@ -24,6 +24,13 @@ jobs:
       - name: Install server dependencies
         run: npm --prefix server ci || npm --prefix server install
 
+      - name: Cache archived Artificial Analysis profiles
+        uses: actions/cache@v4
+        with:
+          path: server/data/aa-cache
+          key: aa-profiles-v1-${{ github.run_id }}
+          restore-keys: aa-profiles-v1-
+
       - name: Run live multi-source data sync
         env:
           ARTIFICIAL_ANALYSIS_API_KEY: ${{ secrets.ARTIFICIAL_ANALYSIS_API_KEY }}

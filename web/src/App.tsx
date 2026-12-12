@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { configurations, resolveSelections, selectionId } from './utils/efforts';
+import { useCallback, useMemo, useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, X } from 'lucide-react';
+import { comparisonHash, readShortlist } from './utils/shortlist';
 import { api } from './api/client';
 import type {
   ChangelogEntry,
@@ -24,14 +26,14 @@ import { PipelinePage } from './pages/PipelinePage';
 const VALID_PAGES: PageId[] = ['overview', 'models', 'providers', 'tools', 'compare', 'pipeline'];
 
 function readInitialPage(): PageId {
-  const hash = window.location.hash.replace('#', '') as PageId;
+  const hash = window.location.hash.slice(1).split('?')[0] as PageId;
   return VALID_PAGES.includes(hash) ? hash : 'overview';
 }
 
 function readInitialTheme(): 'light' | 'dark' {
   const stored = localStorage.getItem('meridian-theme');
   if (stored === 'dark' || stored === 'light') return stored;
-  return 'light';
+  return 'dark';
 }
 
 export function App() {
@@ -51,7 +53,7 @@ export function App() {
 
   const [selectedModel, setSelectedModel] = useState<ModelRecord | null>(null);
   const [focusedProviderId, setFocusedProviderId] = useState<string | null>(null);
-  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [compareIds, setCompareIds] = useState<string[]>(() => readShortlist(window.location.hash));
   const [searchOpen, setSearchOpen] = useState(false);
 
   // Sync theme to document root
@@ -63,15 +65,23 @@ export function App() {
   // Sync URL hash with active page
   const navigate = useCallback((next: PageId) => {
     setPage(next);
-    window.history.replaceState(null, '', `#${next}`);
+    const hash = next === 'compare' ? comparisonHash(compareIds) : `#${next}`;
+    if (window.location.hash !== hash) window.history.pushState(null, '', hash);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [compareIds]);
 
   useEffect(() => {
-    const onHashChange = () => setPage(readInitialPage());
+    const onHashChange = () => {
+      const page = readInitialPage();
+      setPage(page);
+      if (page === 'compare') {
+        const ids = readShortlist(window.location.hash);
+        setCompareIds(models.length ? resolveSelections(ids, models) : ids);
+      }
+    };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [models]);
 
   // Global Cmd+K / Ctrl+K shortcut
   useEffect(() => {
@@ -90,7 +100,7 @@ export function App() {
     try {
       const [h, m, p, c, n] = await Promise.all([
         api.getHealth(),
-        api.getModels({ limit: 1500 }),
+        api.getModels({ limit: 2000 }),
         api.getProviders(),
         api.getChangelog(40),
         api.getNews('all', 65).catch(() => ({
@@ -99,8 +109,18 @@ export function App() {
           data: [] as NewsItemRecord[],
         })),
       ]);
+      if (!api.isStatic() && m.data.length === 2000) {
+        while (m.data.length < h.counts.total_models) {
+          const next = await api.getModels({limit:2000,offset:m.data.length});
+          if (!next.data.length) break;
+          m.data.push(...next.data);
+        }
+      }
       setHealth(h);
       setModels(m.data);
+      if (m.data.length) {
+        setCompareIds(ids => resolveSelections(ids,m.data));
+      }
       setProviders(p.data);
       setChangelog(c.data);
       setNews(n.data);
@@ -150,15 +170,17 @@ export function App() {
   }, [syncing, loadAll, showToast]);
 
   const toggleCompare = useCallback((model: ModelRecord) => {
+    const id = selectionId(model);
     setCompareIds((prev) => {
-      if (prev.includes(model.id)) return prev.filter((id) => id !== model.id);
+      if (prev.includes(id)) return prev.filter((other) => other !== id);
       if (prev.length >= 4) return prev;
-      return [...prev, model.id];
+      return [...prev,id];
     });
   }, []);
 
+  const options = useMemo(() => configurations(models), [models]);
   const compareModels = compareIds
-    .map((id) => models.find((m) => m.id === id))
+    .map((id) => options.find((m) => m.id === id))
     .filter((m): m is ModelRecord => Boolean(m));
 
   const effectiveHealth = health ? { ...health, syncing: syncing || health.syncing } : null;
@@ -207,6 +229,8 @@ export function App() {
           <>
             {page === 'overview' && (
               <OverviewPage
+                compareIds={compareIds}
+                onToggleCompare={toggleCompare}
                 models={models}
                 changelog={changelog}
                 news={news}
@@ -242,9 +266,12 @@ export function App() {
 
             {page === 'compare' && (
               <ComparePage
-                models={models}
+                models={options}
                 compareIds={compareIds}
-                onSetCompareIds={setCompareIds}
+                onSetCompareIds={ids => {
+                  setCompareIds(ids);
+                  window.history.replaceState(null, '', comparisonHash(ids));
+                }}
                 onSelectModel={setSelectedModel}
               />
             )}
@@ -315,7 +342,8 @@ export function App() {
       <ModelDrawer
         model={selectedModel}
         onClose={() => setSelectedModel(null)}
-        isCompared={selectedModel ? compareIds.includes(selectedModel.id) : false}
+        compareIds={compareIds}
+        onSelect={setSelectedModel}
         onToggleCompare={toggleCompare}
       />
 

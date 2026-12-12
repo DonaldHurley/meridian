@@ -33,7 +33,7 @@ export function fmtContext(tokens: number | null | undefined): string {
   if (tokens == null || !Number.isFinite(tokens) || tokens <= 0) return '—';
   if (tokens >= 1_000_000) {
     const m = tokens / 1_000_000;
-    return `${Number.isInteger(m) ? m : m.toFixed(1)}M`;
+    return `${Number(m.toFixed(2))}M`;
   }
   if (tokens >= 1_000) {
     const k = Math.round(tokens / 1_000);
@@ -49,7 +49,7 @@ export function fmtPercent(val: number | null | undefined, digits = 1): string {
 
 export function fmtEvalValue(key: string, val: number | null | undefined): string {
   if (val == null || !Number.isFinite(val)) return '—';
-  if (key === 'omniscience') return val.toFixed(1);
+  if (key === 'omniscience' || key === 'aa-progress') return val.toFixed(1);
   if (val > 2) return String(Math.round(val));
   return `${(val * 100).toFixed(1)}%`;
 }
@@ -86,11 +86,13 @@ export function fmtCompactTokens(val: number | null | undefined): string {
 }
 
 export const EVAL_LABELS: Record<string, string> = {
+  'aa-progress': 'AA Progress Index',
   'gpqa-diamond': 'GPQA Diamond',
   'humanitys-last-exam': "Humanity's Last Exam",
   'hle-diamond': 'HLE-Diamond',
   'frontiercode-2-0': 'FrontierCode 2.0',
   'frontiercode': 'FrontierCode 1.1',
+  'terminalbench-4-1': 'Terminal-Bench 4.1',
   'terminalbench-4-0': 'Terminal-Bench 4.0',
   'terminalbench-2-1': 'Terminal-Bench 2.1',
   'terminal-bench-science': 'Terminal-Bench Science',

@@ -203,6 +203,10 @@ export function initSchema(): void {
     CREATE INDEX IF NOT EXISTS idx_news_cat ON news_items(category, published_at DESC);
   `);
 
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('models') WHERE name = 'aa_variants'").get()) {
+    db.exec("ALTER TABLE models ADD COLUMN aa_variants TEXT NOT NULL DEFAULT '[]'");
+  }
+
   // Seed default settings if absent
   const now = new Date().toISOString();
   const defaults: Array<[string, string]> = [
@@ -259,6 +263,7 @@ export function rowToModel(row: Record<string, unknown>): ModelRecord {
     coding_index: row.coding_index != null ? Number(row.coding_index) : null,
     agentic_index: row.agentic_index != null ? Number(row.agentic_index) : null,
     capability_indices: safeJsonParse<CapabilityIndices>(row.capability_indices, {}),
+    aa_variants: safeJsonParse(row.aa_variants, []),
     evals: safeJsonParse<Record<string, number>>(row.evals, {}),
     speed_tps: row.speed_tps != null ? Number(row.speed_tps) : null,
     ttft_sec: row.ttft_sec != null ? Number(row.ttft_sec) : null,

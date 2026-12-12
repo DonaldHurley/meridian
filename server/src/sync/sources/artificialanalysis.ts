@@ -56,7 +56,8 @@ export async function fetchArtificialAnalysisDirect(apiKey: string): Promise<AaD
   let page = 1;
   let hasMore = true;
 
-  while (hasMore && page <= 10) {
+  const seen = new Set<string>();
+  while (hasMore) {
     const resp = await fetchJsonWithTimeout<{
       data?: AaDirectModel[];
       pagination?: { has_more?: boolean };
@@ -69,9 +70,11 @@ export async function fetchArtificialAnalysisDirect(apiKey: string): Promise<AaD
       },
       15000
     );
-    if (Array.isArray(resp.data)) {
-      all.push(...resp.data);
-    }
+    if (!Array.isArray(resp.data)) throw new Error('Unexpected AA API response');
+    const fresh = resp.data.filter(row=>!seen.has(row.id));
+    if (resp.pagination?.has_more && !fresh.length) throw new Error('AA API pagination stalled');
+    for (const row of fresh) seen.add(row.id);
+    all.push(...fresh);
     hasMore = Boolean(resp.pagination?.has_more);
     page += 1;
   }

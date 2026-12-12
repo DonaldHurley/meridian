@@ -1,5 +1,7 @@
+import { CostComparison } from '../components/CostComparison';
 import { useMemo, useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import { comparisonHash } from '../utils/shortlist';
+import { Link2, Plus, X } from 'lucide-react';
 import type { ModelRecord } from '../types';
 import {
   EVAL_LABELS,
@@ -62,6 +64,17 @@ export function ComparePage({
     [effectiveIds, models]
   );
 
+  const [copied, setCopied] = useState('');
+  const shareUrl = new URL(comparisonHash(effectiveIds), window.location.href).href;
+  const share = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(shareUrl);
+    } catch {
+      window.prompt('Copy comparison link', shareUrl);
+    }
+  };
+
   const addModel = (id: string) => {
     if (!id || effectiveIds.includes(id) || effectiveIds.length >= 4) return;
     onSetCompareIds([...effectiveIds, id]);
@@ -117,6 +130,7 @@ export function ComparePage({
     { label: 'Agentic Index', higherIsBetter: true, get: (m) => m.agentic_index, fmt: (m) => fmtScore(m.agentic_index, 1) },
     { label: 'Output Speed (tok/s)', higherIsBetter: true, get: (m) => m.speed_tps, fmt: (m) => fmtSpeed(m.speed_tps) },
     { label: 'Time to First Token', higherIsBetter: false, get: (m) => m.ttft_sec, fmt: (m) => fmtLatency(m.ttft_sec) },
+    { label: 'Time per Intelligence Task', higherIsBetter:false, get:m=>m.aa_variants?.find(v=>v.id===m.aa_selected)?.task_time_sec, fmt:m=>fmtLatency(m.aa_variants?.find(v=>v.id===m.aa_selected)?.task_time_sec) },
     { label: 'Cost per Intelligence Task', higherIsBetter: false, get: (m) => m.task_cost_usd, fmt: (m) => fmtTaskCost(m.task_cost_usd) },
     { label: 'Blended Price ($/1M, 3:1)', higherIsBetter: false, get: (m) => m.price_blended, fmt: (m) => fmtPrice(m.price_blended) },
     { label: 'Cheapest Host ($/1M)', higherIsBetter: false, get: (m) => m.price_blended_min, fmt: (m) => fmtPrice(m.price_blended_min) },
@@ -134,14 +148,16 @@ export function ComparePage({
     <>
       <section className="masthead">
         <div className="masthead-copy">
-          <h1>Side-by-Side Model Comparison</h1>
+          <h1>Compare models</h1>
           <p className="masthead-subtitle">
-            Compare up to 4 models across multi-axis capabilities, granular benchmarks, speed,
-            latency, and multi-provider pricing. Best-in-row figures are highlighted in emerald.
+            Select up to four models. Green highlights the best reported value in each row.
           </p>
         </div>
 
         <div className="toolbar-group">
+          <button className="btn" onClick={share} disabled={!selectedModels.length}>
+            <Link2 size={15} /> {copied === shareUrl ? 'Link copied' : 'Copy link'}
+          </button>
           <select
             id="compare-add-select"
             className="select"
@@ -156,11 +172,11 @@ export function ComparePage({
                 ? 'Maximum 4 models selected'
                 : '+ Add model to compare…'}
             </option>
-            {benchmarked
+            {models
               .filter((m) => !effectiveIds.includes(m.id))
               .map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.name} ({getLabMeta(m.lab).name} · Idx {m.intelligence_index})
+                  {m.name} ({getLabMeta(m.lab).name} · {m.intelligence_index == null ? 'Unscored' : 'Idx '+fmtScore(m.intelligence_index)})
                 </option>
               ))}
           </select>
@@ -201,7 +217,9 @@ export function ComparePage({
         <>
           {/* Radar + Core Metrics Split */}
           <section className="grid-sidebar grid-compare-split">
-            <div className="panel">
+            {selectedModels.some(m => m.intelligence_index == null)
+              ? <CostComparison models={selectedModels} />
+              : (<div className="panel">
               <div className="panel-header">
                 <div className="panel-title-group">
                   <h3>Capability Footprint</h3>
@@ -211,7 +229,7 @@ export function ComparePage({
               <div className="panel-body">
                 <RadarCompareChart models={selectedModels} />
               </div>
-            </div>
+            </div>)}
 
             <div className="panel">
               <div className="panel-header">

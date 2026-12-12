@@ -563,8 +563,9 @@ export async function runBrowserLiveSync(baseline: {
 
       if (existingId) {
         const cur = modelMap.get(existingId)!;
-        const nextIntel = raw.aa?.idx ?? cur.intelligence_index;
-        const nextSpeed = raw.aa?.speed ?? cur.speed_tps;
+        const aa = cur.aa_variants?.length ? undefined : raw.aa;
+        const nextIntel = aa?.idx ?? cur.intelligence_index;
+        const nextSpeed = aa?.speed ?? cur.speed_tps;
         const nextPrice = pBlended ?? cur.price_blended;
         if (
           nextIntel !== cur.intelligence_index ||
@@ -574,13 +575,13 @@ export async function runBrowserLiveSync(baseline: {
           modelsUpdated++;
         }
         cur.intelligence_index = nextIntel;
-        cur.coding_index = raw.aa?.coding ?? cur.coding_index;
-        cur.agentic_index = raw.aa?.agentic ?? cur.agentic_index;
-        if (raw.aa?.indices) cur.capability_indices = { ...cur.capability_indices, ...raw.aa.indices };
-        if (raw.aa?.evals) cur.evals = { ...cur.evals, ...raw.aa.evals };
+        cur.coding_index = aa?.coding ?? cur.coding_index;
+        cur.agentic_index = aa?.agentic ?? cur.agentic_index;
+        if (aa?.indices) cur.capability_indices = { ...cur.capability_indices, ...aa.indices };
+        if (aa?.evals) cur.evals = { ...cur.evals, ...aa.evals };
         cur.speed_tps = nextSpeed;
-        cur.ttft_sec = raw.aa?.ttft ?? cur.ttft_sec;
-        cur.task_cost_usd = raw.aa?.taskCost ?? cur.task_cost_usd;
+        cur.ttft_sec = aa?.ttft ?? cur.ttft_sec;
+        cur.task_cost_usd = aa?.taskCost ?? cur.task_cost_usd;
         cur.price_input = pIn ?? cur.price_input;
         cur.price_output = pOut ?? cur.price_output;
         cur.price_cache_read = ref?.cacheRead ?? cur.price_cache_read;

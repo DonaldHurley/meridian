@@ -1,3 +1,4 @@
+import { matchesModel } from '../utils/releases';
 import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Search, X } from 'lucide-react';
 import { api } from '../api/client';
@@ -122,16 +123,17 @@ export function ProvidersPage({
   const filteredModelPicker = useMemo(() => {
     const q = modelSearch.trim().toLowerCase();
     const base = popularModels.length > 0 ? popularModels : models;
-    if (!q) return base.slice(0, 60);
+    if (!q) {
+      const options = base.slice(0, 60);
+      return selectedModel && !options.includes(selectedModel) ? [selectedModel, ...options] : options;
+    }
     return models
       .filter(
         (m) =>
-          m.name.toLowerCase().includes(q) ||
-          m.id.toLowerCase().includes(q) ||
-          m.lab.toLowerCase().includes(q)
+          matchesModel(m,q)
       )
       .slice(0, 60);
-  }, [models, popularModels, modelSearch]);
+  }, [models, popularModels, modelSearch, selectedModel]);
 
   const filteredMatrixEndpoints = useMemo(() => {
     return modelEndpoints.filter((ep) => {
@@ -233,7 +235,14 @@ export function ProvidersPage({
                   className="input"
                   style={{ width: 200 }}
                   value={modelSearch}
-                  onChange={(e) => setModelSearch(e.target.value)}
+                  onChange={(e) => {
+                    const query = e.target.value;
+                    setModelSearch(query);
+                    if (query.trim()) {
+                      const match = models.find(m => matchesModel(m, query));
+                      if (match) setSelectedModelId(match.id);
+                    }
+                  }}
                   placeholder="Search models…"
                 />
               </div>
@@ -248,7 +257,7 @@ export function ProvidersPage({
               >
                 {filteredModelPicker.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.name} {m.intelligence_index != null ? `(Idx ${m.intelligence_index})` : ''} — {m.host_count} hosts
+                    {m.name} {m.intelligence_index != null ? `(Idx ${fmtScore(m.intelligence_index)})` : ''} — {m.host_count} hosts
                   </option>
                 ))}
               </select>
