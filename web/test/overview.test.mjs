@@ -64,7 +64,17 @@ test('cost estimates use both rates and preserve missing prices', () => {
   assert.equal(tokenCost({ ...release, price_output: null }, 10, 50), null);
 });
 
-import { configurations, resolveSelections } from '../src/utils/efforts.ts';
+import {
+  baseModelName,
+  classifyEffort,
+  compactDisplayName,
+  configurations,
+  effortLabel,
+  filterByEfforts,
+  resolveSelections,
+  shortEffortLabel,
+  withEffort,
+} from '../src/utils/efforts.ts';
 
 test('comparison links preserve separate effort IDs, including legacy base links', () => {
   const base = {
@@ -85,4 +95,62 @@ test('comparison links preserve separate effort IDs, including legacy base links
   );
   const link = comparisonHash(['lab/model', 'effort:low', 'effort:high']);
   assert.deepEqual(resolveSelections(readShortlist(link), [base]), ['effort:high', 'effort:low']);
+});
+
+test('effort helpers normalize labels, base names, and classify buckets accurately', () => {
+  const anthropicBase = {
+    id: 'anthropic/claude-fable-5-2',
+    slug: 'claude-fable-5-2',
+    name: 'Claude Fable 5.2',
+    lab: 'anthropic',
+    aa_variants: [
+      { id: 'v-max', name: 'Claude Fable 5.2 (Max, Default Fallback)', effort: 'Max, Default Fallback' },
+      { id: 'v-xhigh', name: 'Claude Fable 5.2 (Xhigh, Default Fallback)', effort: 'Xhigh, Default Fallback' },
+    ],
+  };
+  const [maxVariant, xhighVariant] = configurations([anthropicBase]);
+  assert.equal(effortLabel(maxVariant), 'Max, Default Fallback');
+  assert.equal(shortEffortLabel('Max, Default Fallback'), 'Max');
+  assert.equal(shortEffortLabel('max'), 'Max');
+  assert.equal(baseModelName(maxVariant), 'Claude Fable 5.2');
+  assert.equal(compactDisplayName(maxVariant), 'Claude Fable 5.2 (Max)');
+  assert.equal(compactDisplayName(xhighVariant), 'Claude Fable 5.2 (Xhigh)');
+
+  const defaultOnly = {
+    id: 'lab/default-model',
+    slug: 'default-model',
+    name: 'Default Model',
+    lab: 'lab',
+    aa_variants: [{ id: 'v-def', name: 'Default Model', effort: 'Default' }],
+  };
+  const [defVariant] = configurations([defaultOnly]);
+  assert.equal(effortLabel(defVariant), null);
+  assert.equal(baseModelName(defVariant), 'Default Model');
+  assert.equal(compactDisplayName(defVariant), 'Default Model');
+
+  const noVariants = { id: 'lab/plain', slug: 'plain', name: 'Plain Model', lab: 'lab' };
+  assert.equal(effortLabel(noVariants), null);
+  assert.equal(classifyEffort(noVariants), 'default');
+
+  assert.equal(classifyEffort('Non-reasoning, High'), 'non-reasoning');
+  assert.equal(classifyEffort('Xhigh, Default Fallback'), 'xhigh');
+  assert.equal(classifyEffort('Persistent'), 'max');
+  assert.equal(classifyEffort('Minimal'), 'low');
+  assert.equal(classifyEffort('Medium'), 'medium');
+  assert.equal(classifyEffort('High'), 'high');
+  assert.equal(classifyEffort('Reasoning'), 'reasoning');
+  assert.equal(classifyEffort('Default'), 'default');
+
+  const mixed = [
+    maxVariant,
+    xhighVariant,
+    withEffort(anthropicBase, { id: 'v-nr', name: 'Claude Fable 5.2 (Non-reasoning, High)', effort: 'Non-reasoning, High' }),
+    defVariant,
+  ];
+  assert.equal(filterByEfforts(mixed, []).length, 4);
+  assert.deepEqual(
+    filterByEfforts(mixed, ['max', 'non-reasoning']).map((m) => m.id),
+    ['effort:v-max', 'effort:v-nr'],
+  );
+  assert.ok(matchesModel(maxVariant, 'claude-fable-5-2'));
 });

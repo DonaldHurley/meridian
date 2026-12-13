@@ -15,6 +15,7 @@ import {
   type ScatterYMetric,
 } from '../components/charts/ParetoScatterChart';
 import { LabBadge } from '../components/LabBadge';
+import { configurations, filterByEfforts, type EffortBucket } from '../utils/efforts';
 
 interface OverviewPageProps {
   models: ModelRecord[];
@@ -24,7 +25,7 @@ interface OverviewPageProps {
   news: NewsItemRecord[];
   health: HealthResponse | null;
   onSelectModel: (model: ModelRecord) => void;
-  onNavigate: (page: PageId) => void;
+  onNavigate: (page: PageId, query?: string) => void;
   onTriggerSync: () => void;
   syncing: boolean;
 }
@@ -66,12 +67,29 @@ export function OverviewPage({
   onTriggerSync,
   syncing,
 }: OverviewPageProps) {
+  // Reasoning settings mode & filter (shared across Observatory, Advanced scatter & Capability rankings)
+  const [viewMode, setViewMode] = useState<'all' | 'best'>('all');
+  const [selectedEfforts, setSelectedEfforts] = useState<EffortBucket[]>([]);
+
+  const toggleEffort = (bucket: EffortBucket) => {
+    setSelectedEfforts((prev) =>
+      prev.includes(bucket) ? prev.filter((e) => e !== bucket) : [...prev, bucket]
+    );
+  };
+  const clearEfforts = () => setSelectedEfforts([]);
+
+  const allConfigs = useMemo(() => configurations(models), [models]);
+  const effectiveModels = useMemo(
+    () => (viewMode === 'all' ? filterByEfforts(allConfigs, selectedEfforts) : models),
+    [viewMode, allConfigs, selectedEfforts, models]
+  );
+
   // Scatter controls
   const [xMetric, setXMetric] = useState<ScatterXMetric>('task_cost');
   const [yMetric, setYMetric] = useState<ScatterYMetric>('intelligence_index');
   const [logScale, setLogScale] = useState(true);
   const [colorBy, setColorBy] = useState<'lab' | 'license'>('lab');
-  const [scatterScope, setScatterScope] = useState<'top45' | 'all' | 'open'>('top45');
+  const [scatterScope, setScatterScope] = useState<'top45' | 'all' | 'open'>('all');
 
   // Bar explorer controls
   const [explorerTab, setExplorerTab] = useState<ExplorerTab>('intelligence');
@@ -80,10 +98,10 @@ export function OverviewPage({
 
   const benchmarked = useMemo(
     () =>
-      models
+      effectiveModels
         .filter((m) => m.intelligence_index != null)
         .sort((a, b) => (b.intelligence_index ?? 0) - (a.intelligence_index ?? 0)),
-    [models]
+    [effectiveModels]
   );
 
   // Scatter dataset
@@ -105,7 +123,7 @@ export function OverviewPage({
         list = benchmarked.map((m) => ({
           model: m,
           value: m.intelligence_index!,
-          formatted: fmtScore(m.intelligence_index),
+          formatted: fmtScore(m.intelligence_index, viewMode === 'all' ? 1 : 0),
         }));
         break;
       case 'open_weights':
@@ -114,11 +132,11 @@ export function OverviewPage({
           .map((m) => ({
             model: m,
             value: m.intelligence_index!,
-            formatted: fmtScore(m.intelligence_index),
+            formatted: fmtScore(m.intelligence_index, viewMode === 'all' ? 1 : 0),
           }));
         break;
       case 'coding':
-        list = models
+        list = effectiveModels
           .filter((m) => m.coding_index != null)
           .sort((a, b) => (b.coding_index ?? 0) - (a.coding_index ?? 0))
           .map((m) => ({
@@ -128,7 +146,7 @@ export function OverviewPage({
           }));
         break;
       case 'agentic':
-        list = models
+        list = effectiveModels
           .filter((m) => m.agentic_index != null)
           .sort((a, b) => (b.agentic_index ?? 0) - (a.agentic_index ?? 0))
           .map((m) => ({
@@ -221,7 +239,7 @@ export function OverviewPage({
         break;
     }
     return list.slice(0, barLimit);
-  }, [benchmarked, models, explorerTab, barLimit]);
+  }, [benchmarked, effectiveModels, explorerTab, barLimit, viewMode]);
 
   const activeExplorerMeta = EXPLORER_TABS.find((t) => t.id === explorerTab)!;
 
@@ -233,8 +251,20 @@ export function OverviewPage({
 
   return (
     <>
-      <Observatory models={models} health={health} onSelectModel={onSelectModel}
-        compareIds={compareIds} onToggleCompare={onToggleCompare} onNavigate={onNavigate} />
+      <Observatory
+        models={models}
+        allConfigs={allConfigs}
+        viewMode={viewMode}
+        onChangeViewMode={setViewMode}
+        selectedEfforts={selectedEfforts}
+        onToggleEffort={toggleEffort}
+        onClearEfforts={clearEfforts}
+        health={health}
+        onSelectModel={onSelectModel}
+        compareIds={compareIds}
+        onToggleCompare={onToggleCompare}
+        onNavigate={onNavigate}
+      />
       <DailyNewsBriefing items={news} onRefresh={onTriggerSync} syncing={syncing} />
 
       {/* Interactive Pareto Efficiency Frontier Scatter Plot */}
@@ -299,6 +329,21 @@ export function OverviewPage({
               Color: {colorBy === 'lab' ? 'Lab' : 'Open vs Prop'}
             </button>
 
+            <div className="segmented" role="group" aria-label="Reasoning settings mode">
+              <button
+                className={`seg-btn${viewMode === 'all' ? ' active' : ''}`}
+                onClick={() => setViewMode('all')}
+              >
+                All settings
+              </button>
+              <button
+                className={`seg-btn${viewMode === 'best' ? ' active' : ''}`}
+                onClick={() => setViewMode('best')}
+              >
+                Best per model
+              </button>
+            </div>
+
             <div className="segmented">
               <button
                 className={`seg-btn${scatterScope === 'top45' ? ' active' : ''}`}
@@ -359,6 +404,7 @@ export function OverviewPage({
                 <option value={15}>Top 15</option>
                 <option value={20}>Top 20</option>
                 <option value={35}>Top 35</option>
+                <option value={50}>Top 50</option>
               </select>
             </div>
           </div>

@@ -3,6 +3,7 @@ import type { ModelRecord } from '../../types';
 import { fmtLatency, fmtPrice, fmtScore, fmtSpeed, fmtTaskCost } from '../../utils/format';
 import { getLabMeta } from '../../utils/labs';
 import { computeParetoFrontier, type ScatterPoint } from '../../utils/pareto';
+import { baseModelName, compactDisplayName, effortLabel, shortEffortLabel } from '../../utils/efforts';
 import { BrandLogo } from '../BrandLogo';
 
 export type ScatterXMetric = 'task_cost' | 'price_blended' | 'speed_tps' | 'ttft_sec';
@@ -119,7 +120,7 @@ export function ParetoScatterChart({
         const xv = xCfg.get(m);
         const yv = yCfg.get(m);
         if (xv != null && yv != null && xv > 0 && yv >= 0) {
-          pts.push({ id: m.id, label: m.name, x: xv, y: yv, data: m });
+          pts.push({ id: m.id, label: compactDisplayName(m), x: xv, y: yv, data: m });
         }
       }
 
@@ -277,6 +278,19 @@ export function ParetoScatterChart({
     .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${toX(pt.x).toFixed(1)} ${toY(pt.y).toFixed(1)}`)
     .join(' ');
 
+  const hoveredSiblings = hovered
+    ? points
+        .filter((p) => p.data.slug === hovered.pt.data.slug)
+        .sort((a, b) => a.x - b.x || a.y - b.y)
+    : [];
+  const siblingPath =
+    hoveredSiblings.length >= 2
+      ? hoveredSiblings
+          .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${toX(pt.x).toFixed(1)} ${toY(pt.y).toFixed(1)}`)
+          .join(' ')
+      : '';
+  const hoveredEffort = hovered ? effortLabel(hovered.pt.data) : null;
+
   const quadW = PLOT_W * 0.36;
   const quadH = PLOT_H * 0.34;
   const quadX = xCfg.lowerIsBetter ? PAD.left : PAD.left + PLOT_W - quadW;
@@ -368,6 +382,18 @@ export function ParetoScatterChart({
           />
         )}
 
+        {/* Reasoning-effort trajectory for hovered model */}
+        {siblingPath && hovered && (
+          <path
+            d={siblingPath}
+            fill="none"
+            stroke={pointColor(hovered.pt.data)}
+            strokeWidth="2"
+            opacity="0.82"
+            style={{ pointerEvents: 'none' }}
+          />
+        )}
+
         {/* Direct Labels with surface halo */}
         {placedLabels.map(({ pt, lx, ly, anchor }) => {
           const isFront = frontierIds.has(pt.id);
@@ -399,9 +425,10 @@ export function ParetoScatterChart({
           const cy = toY(pt.y);
           const isFront = frontierIds.has(pt.id);
           const isHovered = hovered?.pt.id === pt.id;
+          const isSibling = hovered != null && pt.data.slug === hovered.pt.data.slug;
           const isSpotlight = spotlightLab === pt.data.lab;
           const isDimmed =
-            (spotlightLab != null && !isSpotlight) || (hovered != null && !isHovered);
+            (spotlightLab != null && !isSpotlight) || (hovered != null && !isHovered && !isSibling);
           const color = pointColor(pt.data);
 
           return (
@@ -413,13 +440,13 @@ export function ParetoScatterChart({
               onMouseLeave={() => setHovered(null)}
               onClick={() => onSelectModel(pt.data)}
             >
-              {(isFront || isSpotlight) && (
+              {(isFront || isSpotlight || (isSibling && hoveredSiblings.length >= 2)) && (
                 <circle
                   cx={cx}
                   cy={cy}
                   r={isHovered ? 12 : 9}
                   fill="none"
-                  stroke={isSpotlight ? color : 'var(--pareto-stroke)'}
+                  stroke={isSpotlight || isSibling ? color : 'var(--pareto-stroke)'}
                   strokeWidth="1.6"
                   opacity="0.72"
                 />
@@ -453,8 +480,11 @@ export function ParetoScatterChart({
             <BrandLogo id={hovered.pt.data.lab} size={26} />
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                <div className="scatter-tooltip-title" style={{ marginBottom: 0 }}>
-                  {hovered.pt.data.name}
+                <div className="scatter-tooltip-title" style={{ marginBottom: 0, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <span>{baseModelName(hovered.pt.data)}</span>
+                  {hoveredEffort && (
+                    <span className="effort-tag">{shortEffortLabel(hoveredEffort)}</span>
+                  )}
                 </div>
                 {frontierIds.has(hovered.pt.id) && <span className="badge badge-emerald">Pareto</span>}
               </div>

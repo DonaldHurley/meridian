@@ -63,10 +63,13 @@ export function App() {
   }, [theme]);
 
   // Sync URL hash with active page
-  const navigate = useCallback((next: PageId) => {
-    setPage(next);
-    const hash = next === 'compare' ? comparisonHash(compareIds) : `#${next}`;
+  const navigate = useCallback((next: PageId, query?: string) => {
+    const hash =
+      next === 'compare'
+        ? comparisonHash(compareIds)
+        : `#${next}${query ? `?${query}` : ''}`;
     if (window.location.hash !== hash) window.history.pushState(null, '', hash);
+    setPage(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [compareIds]);
 

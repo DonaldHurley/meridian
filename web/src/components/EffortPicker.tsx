@@ -62,7 +62,7 @@ export function EffortPicker({ model, onSelect, compareIds, onToggleCompare }: P
         })}
       </div>
       <p>
-        Select a setting to see its results. The overview uses the highest measured Intelligence Index.
+        Select a setting to see its results or add it to Compare.
       </p>
     </section>
   );

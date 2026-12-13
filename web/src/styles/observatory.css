@@ -1207,3 +1207,204 @@ body,
     display: none;
   }
 }
+
+/* Reasoning settings controls, effort tags & trajectory */
+.effort-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.effort-mode,
+.effort-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.effort-mode {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+.effort-mode button,
+.effort-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 540;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.effort-mode button {
+  border: 0;
+  background: none;
+  padding: 6px 11px;
+}
+.effort-filters button {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.effort-mode button span,
+.effort-filters button span {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.effort-mode button[aria-pressed='true'],
+.effort-filters button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+.effort-mode button[aria-pressed='true'] span,
+.effort-filters button[aria-pressed='true'] span {
+  color: var(--accent);
+  opacity: 0.85;
+}
+.effort-filters button:hover:not([aria-pressed='true']),
+.effort-mode button:hover:not([aria-pressed='true']) {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.sheet-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.sheet .axis-toggle {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.sheet .axis-toggle button {
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 540;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.sheet .axis-toggle button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.effort-tag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10.5px;
+  font-weight: 560;
+  line-height: 1.3;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.effort-tag.muted {
+  color: var(--text-muted);
+}
+
+.rank {
+  grid-template-columns: 18px 28px minmax(0, 1.75fr) 0.9fr 38px;
+}
+.rank-name {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bars-scroll {
+  max-height: 368px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.bars-scroll .rank {
+  flex: 0 0 auto;
+}
+
+.plot.dense .point {
+  width: 9px;
+  height: 9px;
+}
+.plot.dense .point.best {
+  width: 12px;
+  height: 12px;
+}
+.plot .point.sibling {
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 35%, transparent);
+}
+.point-info {
+  max-width: 245px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.point-info.below {
+  transform: translate(-50%, 14px);
+}
+.point-info .effort-tag {
+  margin-left: 6px;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #eef2ff;
+}
+.point-info-extra {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 11px;
+  opacity: 0.9;
+}
+
+.hbar-row {
+  grid-template-columns: minmax(160px, 260px) minmax(0, 1fr) 74px;
+}
+.hbar-model-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 900px) {
+  .effort-bar {
+    gap: 8px;
+  }
+  .bars-scroll {
+    max-height: 330px;
+  }
+}
+@media (max-width: 650px) {
+  .effort-mode {
+    width: 100%;
+  }
+  .effort-mode button {
+    flex: 1;
+    justify-content: center;
+  }
+  .sheet-actions {
+    gap: 8px;
+  }
+  .rank {
+    grid-template-columns: 16px 26px minmax(0, 2fr) 0.75fr 36px;
+  }
+  .hbar-row {
+    grid-template-columns: minmax(120px, 185px) minmax(0, 1fr) 62px;
+  }
+}

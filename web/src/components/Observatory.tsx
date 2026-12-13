@@ -1,4 +1,14 @@
-import { selectionId } from '../utils/efforts';
+import {
+  baseModelName,
+  classifyEffort,
+  compactDisplayName,
+  EFFORT_BUCKETS,
+  effortLabel,
+  filterByEfforts,
+  selectionId,
+  shortEffortLabel,
+  type EffortBucket,
+} from '../utils/efforts';
 import { ReleaseSpotlight } from './ReleaseSpotlight';
 import { matchesModel } from '../utils/releases';
 import { useState } from 'react';
@@ -19,18 +29,24 @@ import {
   Plus,
 } from 'lucide-react';
 import type { HealthResponse, ModelRecord, PageId } from '../types';
-import { fmtContext, fmtPrice, fmtRelativeTime, fmtSpeed } from '../utils/format';
+import { fmtContext, fmtPrice, fmtRelativeTime, fmtSpeed, fmtTaskCost } from '../utils/format';
 import { computeParetoFrontier } from '../utils/pareto';
 import { getLabMeta } from '../utils/labs';
 import { BrandLogo } from './BrandLogo';
 
 interface Props {
   models: ModelRecord[];
+  allConfigs: ModelRecord[];
+  viewMode: 'all' | 'best';
+  onChangeViewMode: (mode: 'all' | 'best') => void;
+  selectedEfforts: EffortBucket[];
+  onToggleEffort: (effort: EffortBucket) => void;
+  onClearEfforts: () => void;
   health: HealthResponse | null;
   compareIds: string[];
   onToggleCompare: (model: ModelRecord) => void;
   onSelectModel: (model: ModelRecord) => void;
-  onNavigate: (page: PageId) => void;
+  onNavigate: (page: PageId, query?: string) => void;
 }
 
 const colors: Record<string, string> = {
@@ -45,45 +61,106 @@ const metrics = { intelligence_index: 'Intelligence', coding_index: 'Coding', ag
 type Metric = keyof typeof metrics;
 const series = (m: ModelRecord) => (Object.hasOwn(colors, m.lab) ? m.lab : 'other');
 
+type FrontierXAxis = 'task_cost_usd' | 'price_blended';
+
 function Frontier({
   models,
   metric,
+  viewMode,
+  hoverId,
+  onHover,
   onSelectModel,
-}: Pick<Props, 'models' | 'onSelectModel'> & { metric: Metric }) {
+}: Pick<Props, 'models' | 'viewMode' | 'onSelectModel'> & {
+  metric: Metric;
+  hoverId: string;
+  onHover: (id: string) => void;
+}) {
   const [highlight, setHighlight] = useState('');
-  const [hover, setHover] = useState('');
-  const points = models.flatMap((m) =>
-    m.price_blended != null && m.price_blended > 0 && m[metric] != null
-      ? [{ id: m.id, label: m.name, x: m.price_blended, y: m[metric], data: m }]
-      : [],
-  );
+  const [xAxisOverride, setXAxisOverride] = useState<FrontierXAxis | null>(null);
+  const xAxis: FrontierXAxis =
+    xAxisOverride ?? (viewMode === 'all' && metric === 'intelligence_index' ? 'task_cost_usd' : 'price_blended');
+
+  const points = models.flatMap((m) => {
+    const xv = m[xAxis];
+    const yv = m[metric];
+    return xv != null && xv > 0 && yv != null
+      ? [{ id: m.id, label: compactDisplayName(m), x: xv, y: yv, data: m }]
+      : [];
+  });
   const frontier = computeParetoFrontier(points, true);
-  const low = Math.floor(Math.log10(Math.min(0.1, ...points.map((p) => p.x))));
-  const high = Math.ceil(Math.log10(Math.max(10, ...points.map((p) => p.x))) * 2) / 2;
-  const top = Math.ceil(Math.max(1, ...points.map((p) => p.y)) / 10) * 10;
-  const x = (v: number) => (100 * (Math.log10(v) - low)) / (high - low);
+  const low = points.length
+    ? Math.floor(Math.log10(Math.min(0.1, ...points.map((p) => p.x))) * 2) / 2
+    : -1;
+  const high = points.length
+    ? Math.ceil(Math.log10(Math.max(10, ...points.map((p) => p.x))) * 2) / 2
+    : 1.5;
+  const top = points.length ? Math.ceil(Math.max(1, ...points.map((p) => p.y)) / 10) * 10 : 70;
+  const x = (v: number) => (100 * (Math.log10(v) - low)) / Math.max(0.5, high - low);
   const y = (v: number) => 100 * (1 - v / top);
-  const ticks = Array.from({ length: Math.floor(high - low) + 1 }, (_, i) =>
-    [1, 2, 5].map((t) => t * 10 ** (low + i)),
+
+  const span = high - low;
+  const mults = span > 3.2 ? [1, 3] : [1, 2, 5];
+  const rawTicks = Array.from(
+    { length: Math.ceil(high) - Math.floor(low) + 1 },
+    (_, i) => mults.map((t) => t * 10 ** (Math.floor(low) + i)),
   )
     .flat()
-    .filter((t) => x(t) <= 100);
+    .filter((t) => x(t) >= -0.01 && x(t) <= 100.01);
+  const ticks: number[] = [];
+  for (const t of rawTicks) {
+    if (!ticks.length || x(t) - x(ticks.at(-1)!) >= 8.5) ticks.push(t);
+  }
+
   const line = frontier.map((p) => [x(p.x), y(p.y)].join(',')).join(' ');
-  const active = points.find((p) => p.id === hover);
+  const active = points.find((p) => p.id === hoverId);
+  const siblings = active
+    ? points
+        .filter((p) => p.data.slug === active.data.slug)
+        .sort((a, b) => a.x - b.x || a.y - b.y)
+    : [];
+  const siblingLine =
+    siblings.length >= 2 ? siblings.map((p) => [x(p.x), y(p.y)].join(',')).join(' ') : '';
+  const stacked = active
+    ? points.filter(
+        (p) =>
+          p.id !== active.id &&
+          Math.abs(x(p.x) - x(active.x)) < 1.2 &&
+          Math.abs(y(p.y) - y(active.y)) < 2.5,
+      )
+    : [];
+  const activeEffort = active ? effortLabel(active.data) : null;
   const labels: { x: number; y: number }[] = [];
   return (
     <section className="sheet frontier">
       <div className="sheet-head">
         <h2>
           <ChartScatter size={19} />
-          {metrics[metric]} vs. price
+          {metrics[metric]} vs. {xAxis === 'task_cost_usd' ? 'task cost' : 'price'}
         </h2>
-        <button
-          className="text-action"
-          onClick={() => document.getElementById('advanced')?.scrollIntoView({ behavior: 'smooth' })}
-        >
-          Advanced <ArrowUpRight size={15} />
-        </button>
+        <div className="sheet-actions">
+          <div className="axis-toggle" role="group" aria-label="X-axis metric">
+            <button
+              type="button"
+              aria-pressed={xAxis === 'task_cost_usd'}
+              onClick={() => setXAxisOverride('task_cost_usd')}
+            >
+              Task cost
+            </button>
+            <button
+              type="button"
+              aria-pressed={xAxis === 'price_blended'}
+              onClick={() => setXAxisOverride('price_blended')}
+            >
+              Price / 1M
+            </button>
+          </div>
+          <button
+            className="text-action"
+            onClick={() => document.getElementById('advanced')?.scrollIntoView({ behavior: 'smooth' })}
+          >
+            Advanced <ArrowUpRight size={15} />
+          </button>
+        </div>
       </div>
       <div className="legend">
         {Object.entries(colors).map(([key, color]) => (
@@ -107,11 +184,13 @@ function Frontier({
       {points.length === 0 ? (
         <p className="empty">
           {models.length
-            ? 'No positive prices for this selection.'
+            ? xAxis === 'task_cost_usd'
+              ? 'No task cost measurements for this selection. Switch to Price / 1M to view priced entries.'
+              : 'No positive prices for this selection.'
             : 'No matching scores. See Model explorer for available specs.'}
         </p>
       ) : (
-        <div className="plot">
+        <div className={'plot' + (points.length > 100 ? ' dense' : '')}>
           <span className="vertical">{metrics[metric]} index</span>
           {Array.from({ length: top / 10 + 1 }, (_, i) => (
             <div className="yline" key={i} style={{ top: y(i * 10) + '%' }}>
@@ -142,11 +221,22 @@ function Frontier({
               strokeDasharray="5 4"
               vectorEffect="non-scaling-stroke"
             />
+            {siblingLine && (
+              <polyline
+                points={siblingLine}
+                fill="none"
+                stroke={colors[series(active!.data)]}
+                strokeWidth="2"
+                opacity="0.85"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
           </svg>
           {points.map((p) => {
             const left = x(p.x),
               topPos = y(p.y);
             const best = frontier.includes(p);
+            const isSibling = siblings.length >= 2 && p.data.slug === active?.data.slug;
             const crowded = points.some(
               (q) =>
                 q !== p &&
@@ -161,23 +251,26 @@ function Frontier({
               labels.length < 5 &&
               !labels.some((l) => Math.abs(l.x - left) < 25 && Math.abs(l.y - topPos) < 19);
             if (label) labels.push({ x: left, y: topPos });
-            const dim = highlight && series(p.data) !== highlight;
+            const dim =
+              (highlight && series(p.data) !== highlight) || (siblings.length >= 2 && !isSibling);
             return (
               <button
                 key={p.id}
-                className={'point' + (best ? ' best' : '')}
+                className={'point' + (best ? ' best' : '') + (isSibling ? ' sibling' : '')}
                 style={{
                   left: left + '%',
                   top: topPos + '%',
                   color: colors[series(p.data)],
-                  opacity: dim ? 0.15 : 1,
-                  zIndex: dim ? 0 : best ? 2 : 1,
+                  opacity: dim ? 0.18 : 1,
+                  zIndex: dim ? 0 : isSibling ? 3 : best ? 2 : 1,
                 }}
-                onMouseEnter={() => setHover(p.id)}
-                onMouseLeave={() => setHover('')}
-                onFocus={() => setHover(p.id)}
-                onBlur={() => setHover('')}
-                aria-label={`${p.label}, ${p.y}, ${fmtPrice(p.x)} per million tokens`}
+                onMouseEnter={() => onHover(p.id)}
+                onMouseLeave={() => onHover('')}
+                onFocus={() => onHover(p.id)}
+                onBlur={() => onHover('')}
+                aria-label={`${p.label}, ${p.y}, ${
+                  xAxis === 'task_cost_usd' ? fmtTaskCost(p.x) + ' per task' : fmtPrice(p.x) + ' per million tokens'
+                }`}
                 onClick={() => onSelectModel(p.data)}
               >
                 {label && !active && !dim && (
@@ -188,19 +281,45 @@ function Frontier({
           })}
           {active && (
             <div
-              className="point-info"
+              className={'point-info' + (y(active.y) < 22 ? ' below' : '')}
               style={{ left: Math.max(25, Math.min(75, x(active.x))) + '%', top: y(active.y) + '%' }}
             >
-              <strong>{active.label}</strong>
+              <strong>{baseModelName(active.data)}</strong>
+              {activeEffort && (
+                <span className="effort-tag">{shortEffortLabel(activeEffort)}</span>
+              )}
               <br />
-              {metrics[metric]} {Number(active.y.toFixed(1))} · {fmtPrice(active.x)}/1M
+              {metrics[metric]} {Number(active.y.toFixed(1))}
+              {active.data.task_cost_usd != null && <> · {fmtTaskCost(active.data.task_cost_usd)}/task</>}
+              {active.data.price_blended != null && <> · {fmtPrice(active.data.price_blended)}/1M</>}
+              {stacked.length > 0 && (
+                <div className="point-info-extra">
+                  {stacked.slice(0, 3).map((s) => (
+                    <div key={s.id}>
+                      {s.label}: {Number(s.y.toFixed(1))}
+                    </div>
+                  ))}
+                  {stacked.length > 3 && <div>+{stacked.length - 3} more at this position</div>}
+                </div>
+              )}
             </div>
           )}
-          <span className="axis">Blended price per 1M tokens (USD, log scale)</span>
+          <span className="axis">
+            {xAxis === 'task_cost_usd'
+              ? 'Cost per Intelligence Index task (USD, log scale)'
+              : 'Blended price per 1M tokens (USD, log scale)'}
+          </span>
         </div>
       )}
       <div className="plot-note">
-        <i /> Efficiency frontier <span>·</span> {points.length} priced models
+        <i /> Efficiency frontier <span>·</span> {points.length}{' '}
+        {xAxis === 'task_cost_usd'
+          ? viewMode === 'all'
+            ? 'settings with task cost'
+            : 'models with task cost'
+          : viewMode === 'all'
+            ? 'priced settings'
+            : 'priced models'}
       </div>
     </section>
   );
@@ -208,6 +327,12 @@ function Frontier({
 
 export function Observatory({
   models,
+  allConfigs,
+  viewMode,
+  onChangeViewMode,
+  selectedEfforts,
+  onToggleEffort,
+  onClearEfforts,
   health,
   onNavigate,
   onSelectModel,
@@ -218,29 +343,43 @@ export function Observatory({
   const [budget, setBudget] = useState('');
   const [open, setOpen] = useState(false);
   const [limit, setLimit] = useState(8);
-  const [sort, setSort] = useState<'score' | 'speed_tps' | 'price_blended' | 'context_window'>('score');
+  const [sort, setSort] = useState<'score' | 'task_cost_usd' | 'speed_tps' | 'price_blended' | 'context_window'>('score');
   const [query, setQuery] = useState('');
-  const catalog = models
+  const [hoverId, setHoverId] = useState('');
+
+  const sourcePool = viewMode === 'all' ? allConfigs : models;
+  const preEffortCatalog = sourcePool
     .filter(
       (m) =>
         (!query.trim() || matchesModel(m, query)) &&
         (!open || m.open_weights) &&
         (!budget || (m.price_blended != null && m.price_blended <= Number(budget))),
-    )
-    .sort(
-      (a, b) =>
-        (b[metric] ?? -1) - (a[metric] ?? -1) ||
-        (b.release_date ?? '').localeCompare(a.release_date ?? ''),
     );
+  const catalog = (
+    viewMode === 'all' ? filterByEfforts(preEffortCatalog, selectedEfforts) : preEffortCatalog
+  ).sort(
+    (a, b) =>
+      (b[metric] ?? -1) - (a[metric] ?? -1) ||
+      (b.release_date ?? '').localeCompare(a.release_date ?? ''),
+  );
   const ranked = catalog.filter((m) => m[metric] != null);
   const rows =
     sort === 'score'
       ? catalog
       : [...catalog].sort((a, b) =>
-          sort === 'price_blended'
+          sort === 'price_blended' || sort === 'task_cost_usd'
             ? (a[sort] ?? Infinity) - (b[sort] ?? Infinity)
             : (b[sort] ?? -1) - (a[sort] ?? -1),
         );
+
+  const effortCounts = new Map<EffortBucket, number>();
+  for (const m of preEffortCatalog) {
+    if (m[metric] == null) continue;
+    const bucket = classifyEffort(m);
+    effortCounts.set(bucket, (effortCounts.get(bucket) ?? 0) + 1);
+  }
+  const allScoredCount = allConfigs.filter((m) => m[metric] != null).length;
+  const bestScoredCount = models.filter((m) => m[metric] != null).length;
   const counts = health?.counts;
   return (
     <>
@@ -283,8 +422,59 @@ export function Observatory({
         onToggleCompare={onToggleCompare}
         onSelectModel={onSelectModel}
       />
+      <section className="effort-bar" aria-label="Reasoning settings controls">
+        <div className="effort-mode" role="group" aria-label="Display mode">
+          <button
+            type="button"
+            aria-pressed={viewMode === 'all'}
+            onClick={() => onChangeViewMode('all')}
+          >
+            All settings <span>{allScoredCount}</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={viewMode === 'best'}
+            onClick={() => onChangeViewMode('best')}
+          >
+            Best per model <span>{bestScoredCount}</span>
+          </button>
+        </div>
+        {viewMode === 'all' && (
+          <div className="effort-filters" role="group" aria-label="Filter by reasoning effort">
+            <button
+              type="button"
+              aria-pressed={selectedEfforts.length === 0}
+              onClick={onClearEfforts}
+            >
+              All
+            </button>
+            {EFFORT_BUCKETS.map((b) => {
+              const count = effortCounts.get(b.id) ?? 0;
+              const active = selectedEfforts.includes(b.id);
+              if (count === 0 && !active) return null;
+              return (
+                <button
+                  key={b.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onToggleEffort(b.id)}
+                >
+                  {b.label} <span>{count}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
       <div className="instruments">
-        <Frontier models={ranked} metric={metric} onSelectModel={onSelectModel} />
+        <Frontier
+          models={ranked}
+          metric={metric}
+          viewMode={viewMode}
+          hoverId={hoverId}
+          onHover={setHoverId}
+          onSelectModel={onSelectModel}
+        />
         <section className="sheet rankings">
           <div className="sheet-head">
             <h2>
@@ -303,26 +493,50 @@ export function Observatory({
               ))}
             </select>
           </div>
-          <div className="bars">
-            {ranked.slice(0, 7).map((m, i) => (
-              <button className="rank" key={m.id} onClick={() => onSelectModel(m)}>
-                <span>{i + 1}</span>
-                <BrandLogo id={m.lab} size={28} />
-                <strong>{m.name}</strong>
-                <i>
-                  <b
-                    style={{
-                      background: colors[series(m)],
-                      width: (100 * m[metric]!) / Math.max(1, ranked[0][metric]!) + '%',
-                    }}
-                  />
-                </i>
-                <em>{Number(m[metric]!.toFixed(metric === 'intelligence_index' ? 0 : 1))}</em>
-              </button>
-            ))}
+          <div className={'bars' + (viewMode === 'all' ? ' bars-scroll' : '')}>
+            {ranked.slice(0, viewMode === 'all' ? 20 : 7).map((m, i) => {
+              const effort = effortLabel(m);
+              return (
+                <button
+                  className="rank"
+                  key={m.id}
+                  title={m.name}
+                  onMouseEnter={() => setHoverId(m.id)}
+                  onMouseLeave={() => setHoverId('')}
+                  onFocus={() => setHoverId(m.id)}
+                  onBlur={() => setHoverId('')}
+                  onClick={() => onSelectModel(m)}
+                >
+                  <span>{i + 1}</span>
+                  <BrandLogo id={m.lab} size={28} />
+                  <span className="rank-name">
+                    <strong>{baseModelName(m)}</strong>
+                    {viewMode === 'all' && effort && (
+                      <span className="effort-tag">{shortEffortLabel(effort)}</span>
+                    )}
+                  </span>
+                  <i>
+                    <b
+                      style={{
+                        background: colors[series(m)],
+                        width: (100 * m[metric]!) / Math.max(1, ranked[0][metric]!) + '%',
+                      }}
+                    />
+                  </i>
+                  <em>
+                    {viewMode === 'all' || metric !== 'intelligence_index'
+                      ? m[metric]!.toFixed(1)
+                      : Math.round(m[metric]!)}
+                  </em>
+                </button>
+              );
+            })}
             {!ranked.length && <p className="empty">No scores match these filters.</p>}
           </div>
-          <button className="rank-foot text-action" onClick={() => onNavigate('models')}>
+          <button
+            className="rank-foot text-action"
+            onClick={() => onNavigate('models', viewMode === 'all' ? 'settings=aa' : undefined)}
+          >
             View full leaderboard <ArrowRight size={15} />
           </button>
         </section>
@@ -373,25 +587,29 @@ export function Observatory({
                 <th aria-label="Compare selection" />
                 <th>Model</th>
                 <th>Developer</th>
-                {(['score', 'speed_tps', 'price_blended', 'context_window'] as const).map((key, i) => (
-                  <th
-                    key={key}
-                    aria-sort={
-                      sort === key ? (key === 'price_blended' ? 'ascending' : 'descending') : 'none'
-                    }
-                  >
-                    <button onClick={() => setSort(key)}>
-                      {[metrics[metric], 'Speed', 'Price / 1M', 'Context'][i]}{' '}
-                      {sort === key ? (key === 'price_blended' ? '↑' : '↓') : '↕'}
-                    </button>
-                  </th>
-                ))}
+                {(['score', 'task_cost_usd', 'speed_tps', 'price_blended', 'context_window'] as const).map((key, i) => {
+                  const asc = key === 'price_blended' || key === 'task_cost_usd';
+                  return (
+                    <th
+                      key={key}
+                      aria-sort={
+                        sort === key ? (asc ? 'ascending' : 'descending') : 'none'
+                      }
+                    >
+                      <button onClick={() => setSort(key)}>
+                        {[metrics[metric], 'Cost / task', 'Speed', 'Price / 1M', 'Context'][i]}{' '}
+                        {sort === key ? (asc ? '↑' : '↓') : '↕'}
+                      </button>
+                    </th>
+                  );
+                })}
                 <th aria-label="Details" />
               </tr>
             </thead>
             <tbody>
               {rows.slice(0, limit).map((m) => {
                 const selected = compareIds.includes(selectionId(m));
+                const effort = effortLabel(m);
                 return (
                   <tr key={m.id}>
                     <td>
@@ -408,7 +626,15 @@ export function Observatory({
                     <td>
                       <button onClick={() => onSelectModel(m)}>
                         <BrandLogo id={m.lab} size={27} />
-                        {m.name}
+                        <span>{baseModelName(m)}</span>
+                        {viewMode === 'all' && effort && (
+                          <span className="effort-tag">{shortEffortLabel(effort)}</span>
+                        )}
+                        {viewMode === 'best' && (m.aa_variants?.length ?? 0) > 1 && (
+                          <span className="effort-tag muted">
+                            {m.aa_variants!.length} settings
+                          </span>
+                        )}
                       </button>
                     </td>
                     <td>{getLabMeta(m.lab).name}</td>
@@ -421,6 +647,7 @@ export function Observatory({
                         )}
                       </strong>
                     </td>
+                    <td>{fmtTaskCost(m.task_cost_usd)}</td>
                     <td>{fmtSpeed(m.speed_tps)}</td>
                     <td>{fmtPrice(m.price_blended)}</td>
                     <td>{fmtContext(m.context_window)}</td>
@@ -442,6 +669,7 @@ export function Observatory({
               setQuery('');
               setBudget('');
               setOpen(false);
+              onClearEfforts();
             }}
           >
             No matches · Reset filters

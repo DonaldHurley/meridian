@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { ModelRecord } from '../../types';
 import { getLabMeta } from '../../utils/labs';
+import { baseModelName, effortLabel, shortEffortLabel } from '../../utils/efforts';
 import { LabBadge } from '../LabBadge';
 
 export interface BarItem {
@@ -56,6 +57,8 @@ export function HorizontalBarChart({
           '--bar-delay': `${Math.min(idx * 24, 340)}ms`,
         };
 
+        const effort = effortLabel(item.model);
+
         return (
           <button
             key={item.model.id}
@@ -70,7 +73,8 @@ export function HorizontalBarChart({
                 </span>
               )}
               <LabBadge lab={item.model.lab} showName={false} small />
-              <span className="hbar-model-name">{item.model.name}</span>
+              <span className="hbar-model-name">{baseModelName(item.model)}</span>
+              {effort && <span className="effort-tag">{shortEffortLabel(effort)}</span>}
             </span>
             <span className="hbar-track">
               <span className="hbar-fill hbar-fill-anim" style={barStyle} />

@@ -17,7 +17,9 @@ export function recentReleases(models: ModelRecord[]) {
 
 export function matchesModel(m: ModelRecord, query: string) {
   const normalize = (value: string) => value.toLowerCase().replace(/[-‐‑–_\s]+/g, '');
-  return normalize(m.name + ' ' + m.id + ' ' + m.lab).includes(normalize(query));
+  return normalize(m.name + ' ' + m.id + ' ' + (m.slug ?? '') + ' ' + m.lab).includes(
+    normalize(query),
+  );
 }
 
 export function tokenCost(model: ModelRecord, millions: number, outputPercent: number) {

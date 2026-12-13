@@ -26,6 +26,7 @@ export interface AaVariant {
 export interface ModelRecord {
   aa_selected?: string;
   aa_variants?: AaVariant[];
+  effort?: string;
   id: string;
   slug: string;
   name: string;
