@@ -1,8 +1,8 @@
 {
-  "synced_at": "2026-12-15T00:02:58.678Z",
-  "total_models": 1630,
-  "total_providers": 355,
-  "total_endpoints": 9115,
+  "synced_at": "2026-12-16T01:47:13.500Z",
+  "total_models": 1623,
+  "total_providers": 357,
+  "total_endpoints": 9157,
   "top_models": [
     {
       "id": "anthropic/claude-fable-5-2",
@@ -355,6 +355,22 @@
       "open_weights": true,
       "context_window": 1000000,
       "release_date": "2026-11-23"
+    },
+    {
+      "id": "deepseek/deepseek-v4.1-flash-1214",
+      "name": "DeepSeek V4.1 Flash 1214",
+      "lab": "deepseek",
+      "intelligence_index": 41,
+      "coding_index": 28.4,
+      "agentic_index": 73.4,
+      "speed_tps": 235,
+      "ttft_sec": 0.85,
+      "task_cost_usd": 0.86,
+      "price_blended": 0.2625,
+      "price_blended_min": 0.085,
+      "open_weights": true,
+      "context_window": 1048576,
+      "release_date": "2026-12-14"
     },
     {
       "id": "meta/muse-ember-1.1",
@@ -799,7 +815,7 @@
       "ttft_sec": 2.29252551611532,
       "task_cost_usd": 0.5833103440014082,
       "price_blended": 0.2375,
-      "price_blended_min": 0.0471,
+      "price_blended_min": 0.0594,
       "open_weights": true,
       "context_window": 1000000,
       "release_date": "2026-08-26"
@@ -991,7 +1007,7 @@
       "ttft_sec": 2.17779988983231,
       "task_cost_usd": 1.7691338076407441,
       "price_blended": 3.8571,
-      "price_blended_min": 0.99,
+      "price_blended_min": 0.9884,
       "open_weights": true,
       "context_window": 1000000,
       "release_date": "2026-04-24"
@@ -1003,8 +1019,8 @@
       "intelligence_index": 23,
       "coding_index": 39.9,
       "agentic_index": 40,
-      "speed_tps": 94,
-      "ttft_sec": 2.37,
+      "speed_tps": 96,
+      "ttft_sec": 2.29,
       "task_cost_usd": 1.77,
       "price_blended": 0.99,
       "price_blended_min": 0.9125,
@@ -1099,8 +1115,8 @@
       "intelligence_index": 18,
       "coding_index": 20.2,
       "agentic_index": 25.7,
-      "speed_tps": 370,
-      "ttft_sec": 0.64,
+      "speed_tps": 368,
+      "ttft_sec": 0.65,
       "task_cost_usd": 0.28,
       "price_blended": 0,
       "price_blended_min": 0.1938,
@@ -1151,7 +1167,7 @@
       "ttft_sec": null,
       "task_cost_usd": 2.368773852349091,
       "price_blended": 6,
-      "price_blended_min": 3,
+      "price_blended_min": 1.2125,
       "open_weights": true,
       "context_window": 1048576,
       "release_date": "2026-07-16"
@@ -1263,7 +1279,7 @@
       "ttft_sec": null,
       "task_cost_usd": 0.20316116043899832,
       "price_blended": 0.795,
-      "price_blended_min": 0.525,
+      "price_blended_min": 0.6375,
       "open_weights": true,
       "context_window": 65536,
       "release_date": "2026-07-30"
@@ -1278,10 +1294,10 @@
       "speed_tps": 74.6746215128297,
       "ttft_sec": 2.12510868869971,
       "task_cost_usd": 1.3519575079737436,
-      "price_blended": 2.5725,
+      "price_blended": 5.145,
       "price_blended_min": 1.7625,
       "open_weights": true,
-      "context_window": 65536,
+      "context_window": 262144,
       "release_date": "2026-07-15"
     },
     {
@@ -1451,8 +1467,8 @@
       "intelligence_index": 7,
       "coding_index": null,
       "agentic_index": null,
-      "speed_tps": 116,
-      "ttft_sec": 16.85,
+      "speed_tps": 123,
+      "ttft_sec": 16.4,
       "task_cost_usd": 0.53,
       "price_blended": 2,
       "price_blended_min": 2,
@@ -1535,7 +1551,7 @@
       "ttft_sec": 0.9328245247102704,
       "task_cost_usd": 0.2377236614653212,
       "price_blended": 0,
-      "price_blended_min": 0.0375,
+      "price_blended_min": 0.0438,
       "open_weights": true,
       "context_window": 262144,
       "release_date": "2026-08-11"
@@ -1582,27 +1598,11 @@
       "speed_tps": 139.483580375613,
       "ttft_sec": 7.66143983231845,
       "task_cost_usd": 1.0390849688366068,
-      "price_blended": 3,
+      "price_blended": 3.174,
       "price_blended_min": 3,
       "open_weights": true,
       "context_window": 262144,
       "release_date": "2026-04-28"
-    },
-    {
-      "id": "aa/gemma-4-31b",
-      "name": "Gemma 4 31B",
-      "lab": "google",
-      "intelligence_index": 4.38438284215374,
-      "coding_index": 22.2,
-      "agentic_index": 24.2,
-      "speed_tps": 35.8111106879729,
-      "ttft_sec": 0.959195763790427,
-      "task_cost_usd": null,
-      "price_blended": 0,
-      "price_blended_min": null,
-      "open_weights": true,
-      "context_window": 256000,
-      "release_date": "2026-04-02"
     }
   ]
 }
