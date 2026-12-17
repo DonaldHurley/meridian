@@ -1,8 +1,8 @@
 {
-  "synced_at": "2026-12-17T04:04:47.302Z",
-  "total_models": 1610,
+  "synced_at": "2026-12-17T12:10:26.274Z",
+  "total_models": 1607,
   "total_providers": 359,
-  "total_endpoints": 9178,
+  "total_endpoints": 9191,
   "top_models": [
     {
       "id": "anthropic/claude-fable-5-2",
@@ -363,8 +363,8 @@
       "intelligence_index": 41,
       "coding_index": 28.4,
       "agentic_index": 73.4,
-      "speed_tps": 230,
-      "ttft_sec": 0.81,
+      "speed_tps": 233,
+      "ttft_sec": 0.8,
       "task_cost_usd": 0.86,
       "price_blended": 0.2625,
       "price_blended_min": 0.0813,
@@ -418,6 +418,22 @@
       "price_blended_min": null,
       "open_weights": true,
       "context_window": 1000000,
+      "release_date": "2026-12-01"
+    },
+    {
+      "id": "amazon/ergo-1.0",
+      "name": "Ergo 1.0",
+      "lab": "amazon",
+      "intelligence_index": 38,
+      "coding_index": 28.7,
+      "agentic_index": 69.1,
+      "speed_tps": 343,
+      "ttft_sec": 19.02,
+      "task_cost_usd": 1.67,
+      "price_blended": 1.5,
+      "price_blended_min": 1.0525,
+      "open_weights": true,
+      "context_window": 1048576,
       "release_date": "2026-12-01"
     },
     {
@@ -1007,7 +1023,7 @@
       "ttft_sec": 2.17779988983231,
       "task_cost_usd": 1.7691338076407441,
       "price_blended": 3.8571,
-      "price_blended_min": 0.8781,
+      "price_blended_min": 0.99,
       "open_weights": true,
       "context_window": 1000000,
       "release_date": "2026-04-24"
@@ -1019,8 +1035,8 @@
       "intelligence_index": 23,
       "coding_index": 39.9,
       "agentic_index": 40,
-      "speed_tps": 94,
-      "ttft_sec": 2.44,
+      "speed_tps": 91,
+      "ttft_sec": 2.92,
       "task_cost_usd": 1.77,
       "price_blended": 0.99,
       "price_blended_min": 0.9125,
@@ -1115,8 +1131,8 @@
       "intelligence_index": 18,
       "coding_index": 20.2,
       "agentic_index": 25.7,
-      "speed_tps": 390,
-      "ttft_sec": 0.66,
+      "speed_tps": 362,
+      "ttft_sec": 0.76,
       "task_cost_usd": 0.28,
       "price_blended": 0,
       "price_blended_min": 0.1938,
@@ -1167,7 +1183,7 @@
       "ttft_sec": null,
       "task_cost_usd": 2.368773852349091,
       "price_blended": 6,
-      "price_blended_min": 1.2125,
+      "price_blended_min": 3,
       "open_weights": true,
       "context_window": 1048576,
       "release_date": "2026-07-16"
@@ -1468,7 +1484,7 @@
       "coding_index": null,
       "agentic_index": null,
       "speed_tps": 127,
-      "ttft_sec": 18.24,
+      "ttft_sec": 18.01,
       "task_cost_usd": 0.53,
       "price_blended": 2,
       "price_blended_min": 2,
@@ -1587,22 +1603,6 @@
       "open_weights": true,
       "context_window": 128000,
       "release_date": "2026-04-03"
-    },
-    {
-      "id": "mistral/mistral-medium-3-5",
-      "name": "Mistral Medium 3.5",
-      "lab": "mistral",
-      "intelligence_index": 4.64508756526957,
-      "coding_index": 23.1,
-      "agentic_index": 27,
-      "speed_tps": 139.483580375613,
-      "ttft_sec": 7.66143983231845,
-      "task_cost_usd": 1.0390849688366068,
-      "price_blended": 3.174,
-      "price_blended_min": 3,
-      "open_weights": true,
-      "context_window": 262144,
-      "release_date": "2026-04-28"
     }
   ]
 }
