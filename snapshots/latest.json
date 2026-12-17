@@ -1,8 +1,8 @@
 {
-  "synced_at": "2026-12-16T23:40:04.971Z",
-  "total_models": 1607,
-  "total_providers": 358,
-  "total_endpoints": 9176,
+  "synced_at": "2026-12-17T04:04:47.302Z",
+  "total_models": 1610,
+  "total_providers": 359,
+  "total_endpoints": 9178,
   "top_models": [
     {
       "id": "anthropic/claude-fable-5-2",
@@ -367,7 +367,7 @@
       "ttft_sec": 0.81,
       "task_cost_usd": 0.86,
       "price_blended": 0.2625,
-      "price_blended_min": 0.085,
+      "price_blended_min": 0.0813,
       "open_weights": true,
       "context_window": 1048576,
       "release_date": "2026-12-14"
@@ -543,9 +543,9 @@
       "ttft_sec": 1.09419296399936,
       "task_cost_usd": 0.60210514783598,
       "price_blended": 2.1,
-      "price_blended_min": 0.085,
+      "price_blended_min": 0.1008,
       "open_weights": true,
-      "context_window": 1000000,
+      "context_window": 1048576,
       "release_date": "2026-10-17"
     },
     {
@@ -910,8 +910,8 @@
       "speed_tps": 287.543640956444,
       "ttft_sec": 1.87500397666367,
       "task_cost_usd": 1.016278711675469,
-      "price_blended": 0.175,
-      "price_blended_min": 0.175,
+      "price_blended": 0.0525,
+      "price_blended_min": 0.0525,
       "open_weights": false,
       "context_window": 524288,
       "release_date": "2026-12-03"
@@ -1007,7 +1007,7 @@
       "ttft_sec": 2.17779988983231,
       "task_cost_usd": 1.7691338076407441,
       "price_blended": 3.8571,
-      "price_blended_min": 0.99,
+      "price_blended_min": 0.8781,
       "open_weights": true,
       "context_window": 1000000,
       "release_date": "2026-04-24"
@@ -1598,7 +1598,7 @@
       "speed_tps": 139.483580375613,
       "ttft_sec": 7.66143983231845,
       "task_cost_usd": 1.0390849688366068,
-      "price_blended": 3,
+      "price_blended": 3.174,
       "price_blended_min": 3,
       "open_weights": true,
       "context_window": 262144,
