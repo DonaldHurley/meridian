@@ -1,8 +1,8 @@
 {
-  "synced_at": "2026-12-19T03:21:30.823Z",
-  "total_models": 1618,
-  "total_providers": 360,
-  "total_endpoints": 9272,
+  "synced_at": "2026-12-19T11:17:18.999Z",
+  "total_models": 1624,
+  "total_providers": 362,
+  "total_endpoints": 9326,
   "top_models": [
     {
       "id": "anthropic/claude-fable-5-2",
@@ -131,6 +131,22 @@
       "open_weights": false,
       "context_window": 1050000,
       "release_date": "2026-09-04"
+    },
+    {
+      "id": "google/gemini-helium",
+      "name": "Gemini Helium",
+      "lab": "google",
+      "intelligence_index": 55,
+      "coding_index": 40.2,
+      "agentic_index": 85.2,
+      "speed_tps": 256,
+      "ttft_sec": 25.89,
+      "task_cost_usd": 3.8,
+      "price_blended": 3,
+      "price_blended_min": 3,
+      "open_weights": false,
+      "context_window": 1048576,
+      "release_date": "2026-12-18"
     },
     {
       "id": "anthropic/claude-sonnet-5-5",
@@ -357,22 +373,6 @@
       "release_date": "2026-11-23"
     },
     {
-      "id": "deepseek/deepseek-v4.1-flash-1214",
-      "name": "DeepSeek V4.1 Flash 1214",
-      "lab": "deepseek",
-      "intelligence_index": 41,
-      "coding_index": 28.4,
-      "agentic_index": 73.4,
-      "speed_tps": 229,
-      "ttft_sec": 0.97,
-      "task_cost_usd": 0.86,
-      "price_blended": 0.2625,
-      "price_blended_min": 0.0813,
-      "open_weights": true,
-      "context_window": 1048576,
-      "release_date": "2026-12-14"
-    },
-    {
       "id": "meta/muse-ember-1.1",
       "name": "Muse Ember 1.1",
       "lab": "meta",
@@ -405,22 +405,6 @@
       "release_date": "2026-12-01"
     },
     {
-      "id": "mistral/mistral-5-flash",
-      "name": "Mistral 5 Flash",
-      "lab": "mistral",
-      "intelligence_index": 40,
-      "coding_index": 24.9,
-      "agentic_index": 71.4,
-      "speed_tps": 253,
-      "ttft_sec": 1.06,
-      "task_cost_usd": 0.83,
-      "price_blended": 0.3075,
-      "price_blended_min": 0.3075,
-      "open_weights": true,
-      "context_window": 1048576,
-      "release_date": "2026-12-17"
-    },
-    {
       "id": "aa/amazon-ergo",
       "name": "Amazon Ergo",
       "lab": "aws",
@@ -437,20 +421,36 @@
       "release_date": "2026-12-01"
     },
     {
-      "id": "amazon/ergo-1.0",
-      "name": "Ergo 1.0",
-      "lab": "amazon",
+      "id": "deepseek/deepseek-v4.1-flash-1214",
+      "name": "DeepSeek V4.1 Flash 1214",
+      "lab": "deepseek",
       "intelligence_index": 38,
-      "coding_index": 28.7,
-      "agentic_index": 69.1,
-      "speed_tps": 333,
-      "ttft_sec": 16.75,
-      "task_cost_usd": 1.67,
-      "price_blended": 1.5,
-      "price_blended_min": 1.17,
+      "coding_index": 28.4,
+      "agentic_index": 75.8,
+      "speed_tps": 233,
+      "ttft_sec": 0.97,
+      "task_cost_usd": 0.97,
+      "price_blended": 0.2625,
+      "price_blended_min": 0.0813,
       "open_weights": true,
       "context_window": 1048576,
-      "release_date": "2026-12-01"
+      "release_date": "2026-12-14"
+    },
+    {
+      "id": "mistral/mistral-5-flash",
+      "name": "Mistral 5 Flash",
+      "lab": "mistral",
+      "intelligence_index": 37,
+      "coding_index": 24.9,
+      "agentic_index": 79.3,
+      "speed_tps": 213,
+      "ttft_sec": 1.27,
+      "task_cost_usd": 0.99,
+      "price_blended": 0.3075,
+      "price_blended_min": 0.1538,
+      "open_weights": true,
+      "context_window": 1048576,
+      "release_date": "2026-12-17"
     },
     {
       "id": "meta/muse-spark-1.3",
@@ -501,22 +501,6 @@
       "release_date": "2026-11-09"
     },
     {
-      "id": "mistral/mistral-5-nano",
-      "name": "Mistral 5 Nano",
-      "lab": "mistral",
-      "intelligence_index": 36,
-      "coding_index": 28.2,
-      "agentic_index": 70.2,
-      "speed_tps": 363,
-      "ttft_sec": 1.07,
-      "task_cost_usd": 0.48,
-      "price_blended": 0.1538,
-      "price_blended_min": 0.1538,
-      "open_weights": true,
-      "context_window": 1048576,
-      "release_date": "2026-12-17"
-    },
-    {
       "id": "xai/grok-4.7",
       "name": "Grok 4.7",
       "lab": "xai",
@@ -531,6 +515,22 @@
       "open_weights": false,
       "context_window": 500000,
       "release_date": "2026-09-21"
+    },
+    {
+      "id": "amazon/ergo-1.0",
+      "name": "Ergo 1.0",
+      "lab": "amazon",
+      "intelligence_index": 35,
+      "coding_index": 28.7,
+      "agentic_index": 70.1,
+      "speed_tps": 337,
+      "ttft_sec": 15.55,
+      "task_cost_usd": 2.12,
+      "price_blended": 1.5,
+      "price_blended_min": 1.17,
+      "open_weights": true,
+      "context_window": 1048576,
+      "release_date": "2026-12-01"
     },
     {
       "id": "aa/tencent-hy4",
@@ -563,6 +563,22 @@
       "open_weights": false,
       "context_window": 1000000,
       "release_date": "2026-08-03"
+    },
+    {
+      "id": "mistral/mistral-5-nano",
+      "name": "Mistral 5 Nano",
+      "lab": "mistral",
+      "intelligence_index": 33,
+      "coding_index": 28.2,
+      "agentic_index": 75.2,
+      "speed_tps": 353,
+      "ttft_sec": 1.04,
+      "task_cost_usd": 0.56,
+      "price_blended": 0.1538,
+      "price_blended_min": 0.0769,
+      "open_weights": true,
+      "context_window": 1048576,
+      "release_date": "2026-12-17"
     },
     {
       "id": "inclusionai/ling-3.2-flash",
@@ -725,22 +741,6 @@
       "release_date": "2026-12-11"
     },
     {
-      "id": "inclusionai/ling-3.1-flash-1019",
-      "name": "Ling 3.1 Flash 1019",
-      "lab": "inclusionai",
-      "intelligence_index": 30,
-      "coding_index": null,
-      "agentic_index": null,
-      "speed_tps": null,
-      "ttft_sec": null,
-      "task_cost_usd": 3.19,
-      "price_blended": 0.45,
-      "price_blended_min": 0.45,
-      "open_weights": true,
-      "context_window": 1000000,
-      "release_date": "2026-10-30"
-    },
-    {
       "id": "xiaomi/mimo-v2.6-pro",
       "name": "MiMo-V2.6-Pro",
       "lab": "xiaomi",
@@ -783,7 +783,7 @@
       "ttft_sec": 1.55109443577788,
       "task_cost_usd": 0.4920322621418618,
       "price_blended": 0.2625,
-      "price_blended_min": 0.1706,
+      "price_blended_min": 0.1312,
       "open_weights": true,
       "context_window": 1000000,
       "release_date": "2026-10-19"
@@ -1061,22 +1061,6 @@
       "release_date": "2026-04-24"
     },
     {
-      "id": "deepseek/deepseek-v4-pro-0813",
-      "name": "DeepSeek V4 Pro 0813",
-      "lab": "deepseek",
-      "intelligence_index": 23,
-      "coding_index": 39.9,
-      "agentic_index": 40,
-      "speed_tps": 91,
-      "ttft_sec": 2.22,
-      "task_cost_usd": 1.77,
-      "price_blended": 0.99,
-      "price_blended_min": 0.9125,
-      "open_weights": true,
-      "context_window": 1048576,
-      "release_date": "2026-08-13"
-    },
-    {
       "id": "aa/nanbeige4-3-33b",
       "name": "Nanbeige4.3-33B",
       "lab": "nanbeige",
@@ -1157,22 +1141,6 @@
       "release_date": "2026-11-11"
     },
     {
-      "id": "reflection/beam-1.0-501b-a23b",
-      "name": "Beam 1.0 501B A23B",
-      "lab": "reflection",
-      "intelligence_index": 18,
-      "coding_index": 20.2,
-      "agentic_index": 25.7,
-      "speed_tps": 364,
-      "ttft_sec": 0.73,
-      "task_cost_usd": 0.28,
-      "price_blended": 0,
-      "price_blended_min": 0.1938,
-      "open_weights": true,
-      "context_window": 1048576,
-      "release_date": "2026-10-05"
-    },
-    {
       "id": "aa/k2-horizon-375b-a23b",
       "name": "K2 Horizon 375B A23B",
       "lab": "ifm",
@@ -1219,6 +1187,22 @@
       "open_weights": true,
       "context_window": 1048576,
       "release_date": "2026-07-16"
+    },
+    {
+      "id": "reflection/beam-1.0-501b-a23b",
+      "name": "Beam 1.0 501B A23B",
+      "lab": "reflection",
+      "intelligence_index": 15,
+      "coding_index": 20.2,
+      "agentic_index": 23.3,
+      "speed_tps": 366,
+      "ttft_sec": 0.74,
+      "task_cost_usd": 0.41,
+      "price_blended": 0,
+      "price_blended_min": 0.1938,
+      "open_weights": true,
+      "context_window": 1048576,
+      "release_date": "2026-10-05"
     },
     {
       "id": "aa/nanbeige4-3-3b",
@@ -1345,7 +1329,7 @@
       "price_blended": 2.5725,
       "price_blended_min": 1.7625,
       "open_weights": true,
-      "context_window": 262144,
+      "context_window": 65536,
       "release_date": "2026-07-15"
     },
     {
@@ -1379,22 +1363,6 @@
       "open_weights": false,
       "context_window": 1048576,
       "release_date": "2026-07-21"
-    },
-    {
-      "id": "kt/midm-k-3.0-pro",
-      "name": "KT: Mi:dm K 3.0 Pro",
-      "lab": "kt",
-      "intelligence_index": 11,
-      "coding_index": 2.1,
-      "agentic_index": 11.2,
-      "speed_tps": null,
-      "ttft_sec": null,
-      "task_cost_usd": null,
-      "price_blended": 0.35,
-      "price_blended_min": 0.35,
-      "open_weights": false,
-      "context_window": 261795,
-      "release_date": "2026-11-05"
     },
     {
       "id": "aa/minicpm5-15b-a2-5b",
@@ -1509,22 +1477,6 @@
       "release_date": "2025-10-15"
     },
     {
-      "id": "anthropic/claude-haiku-4-5",
-      "name": "Claude Haiku 4.5 (latest)",
-      "lab": "anthropic",
-      "intelligence_index": 7,
-      "coding_index": null,
-      "agentic_index": null,
-      "speed_tps": 110,
-      "ttft_sec": 24.32,
-      "task_cost_usd": 0.53,
-      "price_blended": 2,
-      "price_blended_min": 2,
-      "open_weights": false,
-      "context_window": 200000,
-      "release_date": "2025-10-15"
-    },
-    {
       "id": "aa/muse-glimmer",
       "name": "Muse Glimmer",
       "lab": "meta",
@@ -1603,6 +1555,54 @@
       "open_weights": true,
       "context_window": 262144,
       "release_date": "2026-08-11"
+    },
+    {
+      "id": "aa/gemma-4-e4b",
+      "name": "Gemma 4 E4B",
+      "lab": "google",
+      "intelligence_index": 4.78077714822335,
+      "coding_index": 6.6,
+      "agentic_index": 7.1,
+      "speed_tps": null,
+      "ttft_sec": null,
+      "task_cost_usd": null,
+      "price_blended": null,
+      "price_blended_min": null,
+      "open_weights": true,
+      "context_window": 128000,
+      "release_date": "2026-04-03"
+    },
+    {
+      "id": "mistral/mistral-medium-3-5",
+      "name": "Mistral Medium 3.5",
+      "lab": "mistral",
+      "intelligence_index": 4.64508756526957,
+      "coding_index": 23.1,
+      "agentic_index": 27,
+      "speed_tps": 139.483580375613,
+      "ttft_sec": 7.66143983231845,
+      "task_cost_usd": 1.0390849688366068,
+      "price_blended": 3,
+      "price_blended_min": 3,
+      "open_weights": true,
+      "context_window": 262144,
+      "release_date": "2026-04-28"
+    },
+    {
+      "id": "aa/gemma-4-31b",
+      "name": "Gemma 4 31B",
+      "lab": "google",
+      "intelligence_index": 4.38438284215374,
+      "coding_index": 22.2,
+      "agentic_index": 24.2,
+      "speed_tps": 35.8111106879729,
+      "ttft_sec": 0.959195763790427,
+      "task_cost_usd": null,
+      "price_blended": 0,
+      "price_blended_min": null,
+      "open_weights": true,
+      "context_window": 256000,
+      "release_date": "2026-04-02"
     }
   ]
 }
