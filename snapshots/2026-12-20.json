@@ -1,8 +1,8 @@
 {
-  "synced_at": "2026-12-20T16:35:39.639Z",
-  "total_models": 1620,
+  "synced_at": "2026-12-20T20:57:25.928Z",
+  "total_models": 1622,
   "total_providers": 360,
-  "total_endpoints": 9361,
+  "total_endpoints": 9391,
   "top_models": [
     {
       "id": "anthropic/claude-fable-5-2",
