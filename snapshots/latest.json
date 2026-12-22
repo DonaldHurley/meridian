@@ -1,8 +1,8 @@
 {
-  "synced_at": "2026-12-22T13:16:33.637Z",
-  "total_models": 1635,
+  "synced_at": "2026-12-22T22:39:56.918Z",
+  "total_models": 1641,
   "total_providers": 362,
-  "total_endpoints": 9684,
+  "total_endpoints": 9695,
   "top_models": [
     {
       "id": "anthropic/claude-opus-5-6",
@@ -383,7 +383,7 @@
       "ttft_sec": null,
       "task_cost_usd": null,
       "price_blended": 0,
-      "price_blended_min": null,
+      "price_blended_min": 0.525,
       "open_weights": false,
       "context_window": 1048576,
       "release_date": "2026-12-22"
