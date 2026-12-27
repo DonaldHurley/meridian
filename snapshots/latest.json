@@ -1,8 +1,8 @@
 {
-  "synced_at": "2026-12-26T21:15:24.669Z",
-  "total_models": 1649,
-  "total_providers": 364,
-  "total_endpoints": 9772,
+  "synced_at": "2026-12-27T03:42:38.417Z",
+  "total_models": 1648,
+  "total_providers": 365,
+  "total_endpoints": 9779,
   "top_models": [
     {
       "id": "anthropic/claude-opus-5-6",
